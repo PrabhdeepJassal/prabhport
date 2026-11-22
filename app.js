@@ -22,62 +22,227 @@ document.addEventListener('DOMContentLoaded', () => {
   const cursorDot    = document.getElementById('magCursorDot');
   const cursorCircle = document.getElementById('magCursorCircle');
 
-  const hasFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const hasFinePointer = window.matchMedia('(hover: hover) or (pointer: fine)').matches;
+  const isMobile = window.innerWidth < 768;
+
+  // Global helper allowing any module (e.g. Brain Canvas) to toggle cursor hover state
+  window.__setCustomCursorHover = null;
 
   if (hasFinePointer && cursorDot && cursorCircle) {
-    let mouseX = window.innerWidth / 2;
-    let mouseY = window.innerHeight / 2;
-    let circleX = mouseX;
-    let circleY = mouseY;
-    let isVisible = true;
+    let mouseX = -100;
+    let mouseY = -100;
+    let circleX = -100;
+    let circleY = -100;
+    let isVisible = false;
+    let hasReceivedPointer = false;
+    let isCurrentlyHovering = false;
+    let isBrainCanvasNodeHovered = false;
 
-    document.addEventListener('mousemove', (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
+    // Start with custom cursor hidden until pointer coordinates are verified
+    cursorDot.classList.add('is-hidden');
+    cursorCircle.classList.add('is-hidden');
+
+    // Complete list of all clickable elements across the site
+    const hoverSelectors = [
+      'a',
+      'button',
+      '[role="button"]',
+      '[role="tab"]',
+      '[data-hover]',
+      '.work-row-v2',
+      '.patent-card-v2',
+      '.floating-circle-arrow',
+      '.dock-btn',
+      '.hero-role-text',
+      '.hero-callout-group',
+      '.cmd-palette-trigger',
+      '.cmd-item',
+      '.bs-pill-btn',
+      '.brain-stage-book-pill',
+      '.brain-hud-clickable',
+      '.brain-tooltip',
+      '.brain-tooltip-launch-btn',
+      '.book-cover-front',
+      '.book-page-right',
+      '.book-page-left',
+      '.book-ctrl-btn',
+      '.book-ctrl-action-btn',
+      '.book-hud-close-btn',
+      '.newspaper-fold-btn',
+      '.newspaper-ctrl-action-btn',
+      '.newspaper-hud-close-btn',
+      '.newspaper-3d-object.is-folded',
+      '.channel-pill-v2',
+      '.modal-close-btn-v2',
+      '.pv-head-btn',
+      '.pv-tab-btn',
+      '.pv-btn-icon',
+      '.pv-zoom-label',
+      '.pv-btn-action',
+      '.btn-pill-v2',
+      '.amazon-buy-btn',
+      '.spread-restart-btn',
+      '.back-to-v1-link',
+      '.shelf-book-item'
+    ].join(', ');
+
+    const isHoverTarget = (el) => {
+      if (!el || typeof el.closest !== 'function') return false;
+      return el.closest(hoverSelectors) !== null;
+    };
+
+    const setHoverState = (hovering) => {
+      if (isCurrentlyHovering === hovering) return;
+      isCurrentlyHovering = hovering;
+      if (hovering) {
+        cursorDot.classList.add('is-hovering');
+        cursorCircle.classList.add('is-hovering');
+      } else {
+        cursorDot.classList.remove('is-hovering');
+        cursorCircle.classList.remove('is-hovering');
+      }
+    };
+
+    window.__setCustomCursorHover = (hovering) => {
+      isBrainCanvasNodeHovered = Boolean(hovering);
+      setHoverState(isBrainCanvasNodeHovered);
+    };
+
+    let cursorCircleRaf = null;
+
+    function animateCursorCircle() {
+      const dx = mouseX - circleX;
+      const dy = mouseY - circleY;
+      circleX += dx * 0.22;
+      circleY += dy * 0.22;
+      cursorCircle.style.transform = `translate3d(${circleX.toFixed(2)}px, ${circleY.toFixed(2)}px, 0) translate(-50%, -50%)`;
+
+      if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15) {
+        cursorCircleRaf = requestAnimationFrame(animateCursorCircle);
+      } else {
+        circleX = mouseX;
+        circleY = mouseY;
+        cursorCircle.style.transform = `translate3d(${circleX.toFixed(2)}px, ${circleY.toFixed(2)}px, 0) translate(-50%, -50%)`;
+        cursorCircleRaf = null;
+      }
+    }
+
+    function wakeCursorCircle() {
+      if (!cursorCircleRaf) {
+        cursorCircleRaf = requestAnimationFrame(animateCursorCircle);
+      }
+    }
+
+    function snapCursor(x, y) {
+      if (typeof x !== 'number' || typeof y !== 'number') return;
+      mouseX = x;
+      mouseY = y;
+
+      if (!hasReceivedPointer) {
+        hasReceivedPointer = true;
+        circleX = x;
+        circleY = y;
+        cursorCircle.style.transform = `translate3d(${circleX.toFixed(2)}px, ${circleY.toFixed(2)}px, 0) translate(-50%, -50%)`;
+      }
+
       cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
+      wakeCursorCircle();
 
       if (!isVisible) {
         isVisible = true;
         cursorDot.classList.remove('is-hidden');
         cursorCircle.classList.remove('is-hidden');
       }
+    }
+
+    function handlePointerMove(e) {
+      snapCursor(e.clientX, e.clientY);
+
+      // Over text inputs, hide custom cursor to show native text selection I-beam
+      if (e.target && e.target.closest && e.target.closest('input, textarea')) {
+        cursorDot.classList.add('is-hidden');
+        cursorCircle.classList.add('is-hidden');
+        setHoverState(false);
+        return;
+      }
+
+      // Check hover target directly on every pointermove
+      if (e.target) {
+        if (e.target.id === 'brainCanvas') {
+          setHoverState(isBrainCanvasNodeHovered);
+        } else {
+          setHoverState(isHoverTarget(e.target));
+        }
+      }
+    }
+
+    window.addEventListener('mousemove', handlePointerMove, { passive: true });
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+
+    // Instantly snap cursor on wheel / trackpad scroll even before physical mouse moves!
+    window.addEventListener('wheel', (e) => {
+      if (e.clientX !== undefined && e.clientY !== undefined) {
+        snapCursor(e.clientX, e.clientY);
+      }
     }, { passive: true });
 
-    function animateCursorCircle() {
-      circleX += (mouseX - circleX) * 0.16;
-      circleY += (mouseY - circleY) * 0.16;
-      cursorCircle.style.transform = `translate3d(${circleX.toFixed(2)}px, ${circleY.toFixed(2)}px, 0) translate(-50%, -50%)`;
-      requestAnimationFrame(animateCursorCircle);
-    }
-    requestAnimationFrame(animateCursorCircle);
+    // When scrolling, debounce re-evaluation of element under cursor so scrolling is buttery smooth (0ms layout cost during scroll)
+    let scrollHoverTimeout = null;
+    window.addEventListener('scroll', () => {
+      if (!isVisible) return;
+      if (scrollHoverTimeout) clearTimeout(scrollHoverTimeout);
+      scrollHoverTimeout = setTimeout(() => {
+        const el = document.elementFromPoint(mouseX, mouseY);
+        if (el) {
+          if (el.id === 'brainCanvas') {
+            setHoverState(isBrainCanvasNodeHovered);
+          } else {
+            setHoverState(isHoverTarget(el));
+          }
+        }
+      }, 100);
+    }, { passive: true });
+
+    // When touchscreen is used on desktop, hide the custom cursor cleanly
+    document.addEventListener('touchstart', () => {
+      isVisible = false;
+      cursorDot.classList.add('is-hidden');
+      cursorCircle.classList.add('is-hidden');
+      setHoverState(false);
+    }, { passive: true });
 
     document.addEventListener('mouseleave', () => {
       isVisible = false;
       cursorDot.classList.add('is-hidden');
       cursorCircle.classList.add('is-hidden');
+      setHoverState(false);
     });
 
-    document.addEventListener('mouseenter', () => {
-      isVisible = true;
-      cursorDot.classList.remove('is-hidden');
-      cursorCircle.classList.remove('is-hidden');
-    });
-
-    const hoverSelectors = 'a, button, [data-hover], .work-row-v2, .patent-card-v2, .floating-circle-arrow, .dock-btn, .hero-role-text, .hero-callout-group';
-    document.addEventListener('mouseover', (e) => {
-      if (e.target.closest(hoverSelectors)) {
-        cursorDot.classList.add('is-hovering');
-        cursorCircle.classList.add('is-hovering');
+    document.addEventListener('mouseenter', (e) => {
+      if (e.clientX !== undefined && e.clientY !== undefined) {
+        snapCursor(e.clientX, e.clientY);
       }
     });
 
-    document.addEventListener('mouseout', (e) => {
-      if (e.target.closest(hoverSelectors)) {
-        cursorDot.classList.remove('is-hovering');
-        cursorCircle.classList.remove('is-hovering');
-      }
-    });
+    window.addEventListener('mousedown', (e) => {
+      snapCursor(e.clientX, e.clientY);
+      cursorDot.classList.add('is-clicking');
+      cursorCircle.classList.add('is-clicking');
+    }, { passive: true });
+
+    window.addEventListener('mouseup', () => {
+      cursorDot.classList.remove('is-clicking');
+      cursorCircle.classList.remove('is-clicking');
+    }, { passive: true });
   }
+
+  // Ensure window and document have active focus on load so scrolling works immediately without requiring a click
+  try {
+    window.focus();
+    if (document.body && typeof document.body.focus === 'function') {
+      document.body.focus({ preventScroll: true });
+    }
+  } catch (e) {}
 
 
   /* ==========================================================================
@@ -89,24 +254,40 @@ document.addEventListener('DOMContentLoaded', () => {
   const roleLine1    = document.getElementById('roleLine1');
   const roleLine2    = document.getElementById('roleLine2');
 
-  // Magnetic Elastic Motion for Callout Group & Arrow
+  // Magnetic Elastic Motion for Callout Group & Arrow (smooth, jitter-free spring)
   if (calloutGroup && hasFinePointer) {
     let calloutRect = null;
+    let calloutRaf = null;
+
     calloutGroup.addEventListener('mouseenter', () => {
       calloutRect = calloutGroup.getBoundingClientRect();
+      calloutGroup.style.transition = 'none';
     });
 
     calloutGroup.addEventListener('mousemove', (e) => {
       if (!calloutRect) calloutRect = calloutGroup.getBoundingClientRect();
-      const centerX = calloutRect.left + calloutRect.width / 2;
-      const centerY = calloutRect.top + calloutRect.height / 2;
-      const deltaX = (e.clientX - centerX) * 0.22;
-      const deltaY = (e.clientY - centerY) * 0.22;
-      calloutGroup.style.transform = `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0)`;
+      if (calloutRaf) return;
+
+      calloutRaf = requestAnimationFrame(() => {
+        calloutRaf = null;
+        if (!calloutRect) return;
+        const centerX = calloutRect.left + calloutRect.width / 2;
+        const centerY = calloutRect.top + calloutRect.height / 2;
+        const rawDeltaX = (e.clientX - centerX) * 0.12;
+        const rawDeltaY = (e.clientY - centerY) * 0.12;
+        const deltaX = Math.max(-10, Math.min(10, rawDeltaX));
+        const deltaY = Math.max(-8, Math.min(8, rawDeltaY));
+        calloutGroup.style.transform = `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0)`;
+      });
     });
 
     calloutGroup.addEventListener('mouseleave', () => {
       calloutRect = null;
+      if (calloutRaf) {
+        cancelAnimationFrame(calloutRaf);
+        calloutRaf = null;
+      }
+      calloutGroup.style.transition = 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)';
       calloutGroup.style.transform = 'translate3d(0px, 0px, 0)';
     });
   }
@@ -250,6 +431,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 140);
   }
 
+  let cachedSectionOffsets = [];
+  let cachedDocHeight = 0;
+  let cachedWinHeight = window.innerHeight;
+  let lastActiveSectionId = '';
+
+  function updateCachedMetrics() {
+    cachedWinHeight = window.innerHeight;
+    cachedDocHeight = document.documentElement.scrollHeight;
+    const currentScrollY = window.scrollY || document.documentElement.scrollTop;
+    cachedSectionOffsets = Array.from(sections).map((section) => {
+      const rect = section.getBoundingClientRect();
+      const top = rect.top + currentScrollY;
+      return {
+        id: `#${section.id}`,
+        top,
+        bottom: top + section.offsetHeight
+      };
+    });
+  }
+
   function handleDockScroll() {
     const scrollY = window.scrollY || document.documentElement.scrollTop;
 
@@ -273,36 +474,32 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Track active section and highlight dock icon using absolute document metrics
+    // Track active section and highlight dock icon using cached metrics (zero layout thrashing!)
     let currentId = '';
     const scrollPosition = scrollY + 240;
-    const docHeight = document.documentElement.scrollHeight;
-    const winHeight = window.innerHeight;
 
     if (scrollY < 120) {
       currentId = '#hero';
-    } else if (winHeight + scrollY >= docHeight - 80) {
+    } else if (cachedDocHeight > 0 && cachedWinHeight + scrollY >= cachedDocHeight - 80) {
       currentId = '#contact';
     } else {
-      sections.forEach((section) => {
-        const rect = section.getBoundingClientRect();
-        const top = rect.top + scrollY;
-        const height = section.offsetHeight;
-        if (scrollPosition >= top && scrollPosition < top + height) {
-          currentId = `#${section.id}`;
+      for (let i = 0; i < cachedSectionOffsets.length; i++) {
+        const s = cachedSectionOffsets[i];
+        if (scrollPosition >= s.top && scrollPosition < s.bottom) {
+          currentId = s.id;
+          break;
         }
-      });
+      }
     }
 
-    if (currentId) {
+    if (currentId && currentId !== lastActiveSectionId) {
+      lastActiveSectionId = currentId;
       dockButtons.forEach((btn) => {
         const target = btn.getAttribute('data-target');
         if (target === currentId) {
-          btn.style.color = '#ffffff';
-          btn.style.background = 'rgba(255, 255, 255, 0.18)';
+          btn.classList.add('is-current-section');
         } else {
-          btn.style.color = '';
-          btn.style.background = '';
+          btn.classList.remove('is-current-section');
         }
       });
     }
@@ -319,8 +516,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  updateCachedMetrics();
   window.addEventListener('scroll', scheduleDockScroll, { passive: true });
   window.addEventListener('resize', () => {
+    updateCachedMetrics();
     if (!isLaptop() && dockContainer) {
       isSideDocked = false;
       isTransitioning = false;
@@ -328,7 +527,8 @@ document.addEventListener('DOMContentLoaded', () => {
       dockContainer.classList.remove('is-side-docked', 'is-collapsed');
       dockContainer.classList.add('is-bottom-docked');
     }
-  });
+  }, { passive: true });
+  window.addEventListener('load', updateCachedMetrics);
   handleDockScroll();
 
 
@@ -913,6 +1113,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   function scheduleCurveScroll() {
+    if (window.scrollY > 450 && lastCurveVal === 0) return;
     if (!isCurveScheduled) {
       isCurveScheduled = true;
       requestAnimationFrame(() => {
@@ -925,67 +1126,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   /* ==========================================================================
-     08. MARQUEE VELOCITY ACCELERATION ON SCROLL (THROTTLED & IDLE-EFFICIENT)
+     08. MARQUEE HARDWARE ACCELERATION (GPU COMPOSITOR THREAD)
      ========================================================================== */
-  const marqueeContent = document.querySelector('.marquee-content-hero');
-  if (marqueeContent) {
-    let lastScroll = window.scrollY;
-    let targetPlayback = 1.0;
-    let currentPlayback = 1.0;
-    let isTicking = false;
-    let cachedAnimations = null;
-
-    function getMarqueeAnimations() {
-      if (!cachedAnimations || cachedAnimations.length === 0) {
-        try {
-          cachedAnimations = marqueeContent.getAnimations();
-        } catch {
-          cachedAnimations = [];
-        }
-      }
-      return cachedAnimations;
-    }
-
-    function tickMarqueeVelocity() {
-      currentPlayback += (targetPlayback - currentPlayback) * 0.1;
-      targetPlayback += (1.0 - targetPlayback) * 0.05;
-
-      const anims = getMarqueeAnimations();
-      if (anims && anims.length > 0) {
-        anims.forEach((anim) => {
-          anim.playbackRate = currentPlayback;
-        });
-      }
-
-      // Check if settled back to base rate: stop loop to free main thread
-      if (Math.abs(currentPlayback - 1.0) < 0.01 && Math.abs(targetPlayback - 1.0) < 0.01) {
-        if (anims && anims.length > 0) {
-          anims.forEach((anim) => {
-            anim.playbackRate = 1.0;
-          });
-        }
-        currentPlayback = 1.0;
-        targetPlayback = 1.0;
-        isTicking = false;
-        return;
-      }
-
-      requestAnimationFrame(tickMarqueeVelocity);
-    }
-
-    window.addEventListener('scroll', () => {
-      const currentScroll = window.scrollY;
-      const delta = Math.abs(currentScroll - lastScroll);
-      lastScroll = currentScroll;
-      // Exponential acceleration on scroll up to 4.5x baseline speed
-      targetPlayback = 1.0 + Math.min(delta * 0.055, 3.8);
-
-      if (!isTicking) {
-        isTicking = true;
-        requestAnimationFrame(tickMarqueeVelocity);
-      }
-    }, { passive: true });
-  }
+  // The hero marquee runs on hardware-accelerated CSS keyframes (animation: marqueeLeft)
+  // directly on the GPU compositor thread for completely jitter-free 120 FPS performance.
 
 
   /* ==========================================================================
@@ -1766,12 +1910,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     closeBtn?.addEventListener('click', close3DBookViewer);
 
+    const bookExitBtn = document.getElementById('bookExitBtn');
+    bookExitBtn?.addEventListener('click', close3DBookViewer);
+
     // When clicked outside of book directly on modal overlay backdrop, close the book
     overlay?.addEventListener('click', (e) => {
-      if (Date.now() - bookModalOpenedAt < 1000) return;
-      if (e.target === overlay) {
-        close3DBookViewer();
+      if (Date.now() - bookModalOpenedAt < 200) return;
+      if (e.target.closest('#book3DObject') || e.target.closest('.book-bottom-controls') || e.target.closest('.book-modal-hud')) {
+        return;
       }
+      close3DBookViewer();
     });
 
     prevBtn?.addEventListener('click', prevSpread);
@@ -1805,6 +1953,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Keyboard support inside book
     document.addEventListener('keydown', (e) => {
       if (!overlay.classList.contains('is-open')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close3DBookViewer();
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
         nextSpread();
@@ -2124,6 +2277,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Event listeners
     closeBtn?.addEventListener('click', close3DNewspaperViewer);
+
+    const newsExitBtn = document.getElementById('newsExitBtn');
+    newsExitBtn?.addEventListener('click', close3DNewspaperViewer);
+
     toggleBtn?.addEventListener('click', toggleFold);
     foldBackBtn?.addEventListener('click', foldNewspaper);
 
@@ -2141,19 +2298,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Clicking outside on backdrop closes modal
     overlay?.addEventListener('click', (e) => {
-      if (Date.now() - newsModalOpenedAt < 800) return;
-      if (
-        e.target === overlay ||
-        e.target.classList.contains('newspaper-3d-stage') ||
-        e.target.classList.contains('news-ambient-glow')
-      ) {
-        close3DNewspaperViewer();
+      if (Date.now() - newsModalOpenedAt < 200) return;
+      if (e.target.closest('#newspaper3DObject') || e.target.closest('.newspaper-bottom-controls') || e.target.closest('.newspaper-modal-hud')) {
+        return;
       }
+      close3DNewspaperViewer();
     });
 
     // Keyboard support inside newspaper modal
     document.addEventListener('keydown', (e) => {
       if (!overlay.classList.contains('is-open')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close3DNewspaperViewer();
+        return;
+      }
       if (e.key === ' ' || e.key === 'Enter') {
         if (!e.target.closest('button') && !e.target.closest('a')) {
           e.preventDefault();
@@ -2674,8 +2833,8 @@ document.addEventListener('DOMContentLoaded', () => {
       let cpx = mx + px * edge.curvature;
       let cpy = my + py * edge.curvature;
 
-      // Magnetic Gravitational Cursor Pull on Routes
-      if (mouse.isInside) {
+      // Magnetic Gravitational Cursor Pull on Routes (desktop only)
+      if (mouse.isInside && !isMobile) {
         const dist = Math.hypot(mouse.x - cpx, mouse.y - cpy);
         const pullRadius = edge.isTrunk ? 190 : 130;
         if (dist < pullRadius) {
@@ -2813,8 +2972,8 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       subMasterEndIndex = nodes.length; // index 19
 
-      // 4. Fixed Constellation of Leaf Nodes (Strictly 120 deterministic leaf nodes)
-      const TOTAL_LEAF_NODES = 120;
+      // 4. Fixed Constellation of Leaf Nodes (tuned for ultra-smooth 120 FPS rendering)
+      const TOTAL_LEAF_NODES = isMobile ? 38 : 75;
       const stellarColors = [
         PALETTE.cyan, PALETTE.cyan,
         PALETTE.indigo, PALETTE.indigo,
@@ -3025,8 +3184,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       });
 
-      // Fixed Pool of exactly 28 Starlight Data Packets (Constant count, smooth, slow, serene)
-      const MAX_SIGNALS = 28;
+      // Fixed Pool of Starlight Data Packets (reduced on mobile for performance)
+      const MAX_SIGNALS = isMobile ? 8 : 28;
       signals = [];
       for (let s = 0; s < MAX_SIGNALS; s++) {
         const sig = {
@@ -3074,7 +3233,8 @@ document.addEventListener('DOMContentLoaded', () => {
       H = Math.floor(rect.height);
       if (W <= 0 || H <= 0) return;
 
-      dpr = window.devicePixelRatio || 1;
+      // Cap DPR to 1.5 on desktop and 1.0 on mobile to eliminate Retina fill-rate saturation
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.0 : 1.5);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       canvas.style.width = W + 'px';
@@ -3095,8 +3255,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function initAmbientVesicles() {
       ambientVesicles = [];
-      // Dense cosmic deep space star dust (smooth, serene drift)
-      const count = Math.min(65, Math.floor((W * H) / 10000));
+      // Dense cosmic deep space star dust (reduced on mobile for performance)
+      const count = Math.min(isMobile ? 15 : 65, Math.floor((W * H) / (isMobile ? 25000 : 10000)));
       for (let i = 0; i < count; i++) {
         ambientVesicles.push({
           x: Math.random() * W,
@@ -3116,6 +3276,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 0. Volumetric Chromatic Cluster Nebulae (as in reference image)
     function renderNebulae(time) {
+      if (isMobile) return; // Skip nebulae on mobile for performance
       CLUSTER_NEBULAE.forEach((neb, i) => {
         const nx = cx + neb.uNorm * Rx + Math.sin(time * 0.00022 + i * 1.5) * 5;
         const ny = cy + neb.vNorm * Ry + Math.cos(time * 0.00018 + i * 1.2) * 4;
@@ -3344,7 +3505,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 6. Interactive Mouse Starlight Probe
     function renderMouseProbe() {
-      if (!mouse.isInside) return;
+      if (!mouse.isInside || isMobile) return;
       const probeDist = 120;
       let count = 0;
 
@@ -3393,8 +3554,8 @@ document.addEventListener('DOMContentLoaded', () => {
         n.x = n.baseX + driftX;
         n.y = n.baseY + driftY;
 
-        // Subtle elastic repulsion from mouse cursor
-        if (mouse.isInside) {
+        // Subtle elastic repulsion from mouse cursor (desktop only)
+        if (mouse.isInside && !isMobile) {
           const dx = n.x - mouse.x;
           const dy = n.y - mouse.y;
           const dist = Math.hypot(dx, dy);
@@ -3416,8 +3577,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Draw as a Glowing Dark Node with volumetric bloom
         drawGlowingDarkNode(ctx, n.x, n.y, r, glowR, n.color, alpha, { pulse: twinkle, ping: n.ping });
 
-        // Floating Micro Technical Data Label (like in reference image: loss_0.0014, axon_42hz, etc.)
-        if (n.microLabel) {
+        // Floating Micro Technical Data Label (desktop only for performance)
+        if (n.microLabel && !isMobile) {
           ctx.save();
           ctx.font = '500 7px monospace';
           ctx.fillStyle = hexToRgba(n.color, 0.40 + alpha * 0.35);
@@ -3554,8 +3715,8 @@ document.addEventListener('DOMContentLoaded', () => {
       CORTEX.x = cx + Math.sin(time * 0.00025) * 1.8;
       CORTEX.y = cy + Math.cos(time * 0.00020) * 1.4;
 
-      // Magnetic gravitational snap towards mouse cursor when in proximity
-      if (mouse.isInside) {
+      // Magnetic gravitational snap towards mouse cursor when in proximity (desktop only)
+      if (mouse.isInside && !isMobile) {
         const dx = mouse.x - cx;
         const dy = mouse.y - cy;
         const dist = Math.hypot(dx, dy);
@@ -3671,10 +3832,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Main animation loop
+    let _tickFrameCount = 0;
     function tick(time) {
       if (!shouldRunLoop()) {
         animId = null;
         return;
+      }
+      // On mobile, render every other frame to halve GPU load
+      if (isMobile) {
+        _tickFrameCount++;
+        if (_tickFrameCount % 2 !== 0) {
+          animId = requestAnimationFrame(tick);
+          return;
+        }
       }
       ctx.clearRect(0, 0, W, H);
 
@@ -3839,7 +4009,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function onMouseMove(e) {
-      if (e.target && (e.target === tooltip || tooltip.contains(e.target) || e.target.closest('#stageBookFloatingPill'))) {
+      if (e.target && (e.target === tooltip || tooltip.contains(e.target) || e.target.closest('#stageBookFloatingPill') || e.target.closest('.brain-hud'))) {
+        if (hoveredNode) {
+          hoveredNode = null;
+          updateTooltip(null);
+          window.__setCustomCursorHover?.(false);
+        }
         return;
       }
       const rect = stage.getBoundingClientRect();
@@ -3851,31 +4026,37 @@ document.addEventListener('DOMContentLoaded', () => {
       if (found !== hoveredNode) {
         hoveredNode = found;
         if (hoveredNode) {
-          stage.style.cursor = 'pointer';
+          if (!hasFinePointer) stage.style.cursor = 'pointer';
+          window.__setCustomCursorHover?.(true);
           updateTooltip(hoveredNode);
         } else {
-          stage.style.cursor = 'default';
+          if (!hasFinePointer) stage.style.cursor = 'default';
+          window.__setCustomCursorHover?.(false);
           updateTooltip(null);
         }
       }
     }
 
     function onMouseLeave(e) {
-      if (e.relatedTarget && (stage.contains(e.relatedTarget) || e.relatedTarget === tooltip || tooltip.contains(e.relatedTarget) || e.relatedTarget.closest?.('#stageBookFloatingPill'))) {
+      if (e.relatedTarget && (stage.contains(e.relatedTarget) || e.relatedTarget === tooltip || tooltip.contains(e.relatedTarget) || e.relatedTarget.closest?.('#stageBookFloatingPill') || e.relatedTarget.closest?.('.brain-hud'))) {
         return;
       }
       mouse.isInside = false;
       mouse.x = -9999;
       mouse.y = -9999;
       hoveredNode = null;
-      stage.style.cursor = 'default';
+      if (!hasFinePointer) stage.style.cursor = 'default';
+      window.__setCustomCursorHover?.(false);
       updateTooltip(null);
     }
 
     let lastActivateTime = 0;
     function handleActivation(e) {
+      if (isTouchScroll && e.type === 'touchend') return;
+      if (e.target && (e.target.closest?.('#stageBookFloatingPill') || e.target.closest?.('.brain-hud'))) return;
+
       const now = Date.now();
-      if (now - lastActivateTime < 250) return;
+      if (now - lastActivateTime < 120) return;
 
       const rect = stage.getBoundingClientRect();
       let clientX = null;
@@ -3946,15 +4127,37 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Direct event binding on both canvas and stage ensures zero dropped clicks
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let isTouchScroll = false;
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        isTouchScroll = false;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        const dx = Math.abs(e.touches[0].clientX - touchStartX);
+        const dy = Math.abs(e.touches[0].clientY - touchStartY);
+        if (dx > 10 || dy > 10) {
+          isTouchScroll = true;
+        }
+      }
+    }, { passive: true });
+
+    // Direct event binding on canvas ensures clean click and tap response without duplication
     canvas.addEventListener('click', handleActivation);
     canvas.addEventListener('touchend', handleActivation, { passive: false });
-    canvas.addEventListener('mousemove', onMouseMove);
 
-    stage.addEventListener('click', handleActivation);
-    stage.addEventListener('touchend', handleActivation, { passive: false });
-    stage.addEventListener('mousemove', onMouseMove);
-    stage.addEventListener('mouseleave', onMouseLeave);
+    if (!isMobile) {
+      canvas.addEventListener('mousemove', onMouseMove);
+      stage.addEventListener('mousemove', onMouseMove);
+      stage.addEventListener('mouseleave', onMouseLeave);
+    }
 
     tooltip.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -4112,6 +4315,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let dockRaf = null;
 
     dockPill.addEventListener('mouseenter', () => {
+      if (!isLaptop() || dockContainer.classList.contains('is-collapsed')) return;
+      dockPill.classList.add('is-magnifying');
+      dockPill.querySelectorAll('.dock-btn').forEach((btn) => {
+        btn.style.transform = '';
+      });
       const isSide = dockContainer.classList.contains('is-side-docked');
       cachedBtns = Array.from(dockPill.querySelectorAll('.dock-btn')).map((btn) => {
         const rect = btn.getBoundingClientRect();
@@ -4148,6 +4356,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     dockPill.addEventListener('mouseleave', () => {
+      dockPill.classList.remove('is-magnifying');
       cachedBtns = null;
       if (dockRaf) {
         cancelAnimationFrame(dockRaf);
@@ -4171,26 +4380,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (hasFinePointer) {
       let cardRect = null;
+      let tiltRaf = null;
+
       card.addEventListener('mouseenter', () => {
         cardRect = card.getBoundingClientRect();
+        card.style.transition = 'none';
       });
 
       card.addEventListener('mousemove', (e) => {
         if (!cardRect) cardRect = card.getBoundingClientRect();
-        const x = e.clientX - cardRect.left;
-        const y = e.clientY - cardRect.top;
-        card.style.setProperty('--spot-x', `${x.toFixed(1)}px`);
-        card.style.setProperty('--spot-y', `${y.toFixed(1)}px`);
+        const clientX = e.clientX;
+        const clientY = e.clientY;
+        if (tiltRaf) return;
+        tiltRaf = requestAnimationFrame(() => {
+          tiltRaf = null;
+          if (!cardRect) return;
+          const x = clientX - cardRect.left;
+          const y = clientY - cardRect.top;
+          card.style.setProperty('--spot-x', `${x.toFixed(1)}px`);
+          card.style.setProperty('--spot-y', `${y.toFixed(1)}px`);
 
-        const centerX = cardRect.width / 2;
-        const centerY = cardRect.height / 2;
-        const rotateX = -((y - centerY) / centerY) * 7.5;
-        const rotateY = ((x - centerX) / centerX) * 7.5;
-        card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`;
+          const centerX = cardRect.width / 2;
+          const centerY = cardRect.height / 2;
+          const rotateX = -((y - centerY) / centerY) * 5.5;
+          const rotateY = ((x - centerX) / centerX) * 5.5;
+          card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
+        });
       });
 
       card.addEventListener('mouseleave', () => {
+        if (tiltRaf) {
+          cancelAnimationFrame(tiltRaf);
+          tiltRaf = null;
+        }
         cardRect = null;
+        card.style.transition = 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
         card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
       });
     }
@@ -4399,6 +4623,13 @@ document.addEventListener('DOMContentLoaded', () => {
         openCommandPalette();
       }
     }
+  });
+
+  // Footer Back to top button smooth scroll
+  const footerBackToTop = document.getElementById('footerBackToTopBtn');
+  footerBackToTop?.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
 });

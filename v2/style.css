@@ -88,9 +88,15 @@ button {
 
   html,
   body,
-  a,
-  button {
-    cursor: none;
+  *,
+  *::before,
+  *::after {
+    cursor: none !important;
+  }
+
+  input,
+  textarea {
+    cursor: text !important;
   }
 
   .mag-cursor-dot {
@@ -104,42 +110,82 @@ button {
     pointer-events: none;
     z-index: 99999;
     transform: translate(-50%, -50%);
-    transition: width 0.2s var(--ease-out-expo), height 0.2s var(--ease-out-expo), background-color 0.2s ease, opacity 0.2s ease;
+    transition: width 0.22s var(--ease-out-expo), height 0.22s var(--ease-out-expo), background-color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
     mix-blend-mode: difference;
-    will-change: transform;
+    will-change: transform, width, height;
   }
 
   .mag-cursor-circle {
     position: fixed;
     top: 0;
     left: 0;
-    width: 50px;
-    height: 50px;
-    border: 1px solid rgba(255, 255, 255, 0.45);
+    width: 48px;
+    height: 48px;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
     border-radius: 50%;
     pointer-events: none;
     z-index: 99998;
     transform: translate(-50%, -50%);
-    transition: width 0.3s var(--ease-out-expo), height 0.3s var(--ease-out-expo), border-color 0.2s ease, opacity 0.2s ease;
-    will-change: transform;
+    transition: width 0.28s var(--ease-out-expo), height 0.28s var(--ease-out-expo), border-color 0.2s ease, opacity 0.2s ease;
+    will-change: transform, width, height;
   }
 
   .mag-cursor-dot.is-hovering {
-    width: 65px;
-    height: 65px;
-    background-color: rgba(255, 255, 255, 0.95);
+    width: 60px;
+    height: 60px;
+    background-color: rgba(255, 255, 255, 0.96);
   }
 
   .mag-cursor-circle.is-hovering {
-    width: 85px;
-    height: 85px;
-    border-color: rgba(255, 255, 255, 0.8);
+    width: 80px;
+    height: 80px;
+    border-color: rgba(255, 255, 255, 0.85);
+  }
+
+  .mag-cursor-dot.is-clicking {
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+
+  .mag-cursor-circle.is-clicking {
+    transform: translate(-50%, -50%) scale(0.85);
+    border-color: #ffffff;
   }
 
   .mag-cursor-dot.is-hidden,
   .mag-cursor-circle.is-hidden {
     opacity: 0;
+    visibility: hidden;
   }
+}
+
+/* Prevent nested SVGs and decorative spans inside buttons from breaking mouse hover tracking */
+.dock-btn svg,
+.dock-btn img,
+.floating-circle-arrow .arrow-glyph,
+.cmd-palette-trigger *,
+.channel-pill-v2 svg,
+.channel-pill-v2 span,
+.pv-btn-icon svg,
+.pv-head-btn svg,
+.modal-close-btn-v2 *,
+.book-hud-close-btn *,
+.newspaper-hud-close-btn *,
+.bs-pill-btn * {
+  pointer-events: none;
+}
+
+/* Stabilize hover hit area to prevent edge-vibration during transform effects */
+.channel-pill-v2::before,
+.dock-btn::before,
+.floating-circle-arrow::before,
+.patent-card-v2::before,
+.cmd-palette-trigger::before,
+.bs-pill-btn::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  pointer-events: auto;
 }
 
 @media (hover: none) or (pointer: coarse) {
@@ -832,6 +878,20 @@ button {
   color: #ffffff;
 }
 
+.dock-btn.is-current-section {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+.dock-btn.is-current-section:hover {
+  background: rgba(255, 255, 255, 0.26) !important;
+  color: #ffffff !important;
+}
+
+.floating-dock.is-magnifying .dock-btn {
+  transition: background-color 0.2s ease, color 0.2s ease !important;
+}
+
 .dock-btn:hover svg {
   stroke: #ffffff;
   transform: scale(1.1);
@@ -1018,9 +1078,8 @@ button {
 }
 
 .work-row-v2:hover {
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
-  background-color: rgba(255, 255, 255, 0.02);
+  transform: translateX(8px);
+  background-color: rgba(255, 255, 255, 0.04);
 }
 
 .work-year-v2 {

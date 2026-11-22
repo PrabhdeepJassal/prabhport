@@ -15,14 +15,14 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=3.9">
+  <link rel="stylesheet" href="style.css?v=4.5">
 </head>
 
 <body>
 
   <!-- Magnetic Cursor (Awwwards Ball) -->
-  <div class="mag-cursor-dot" id="magCursorDot" aria-hidden="true"></div>
-  <div class="mag-cursor-circle" id="magCursorCircle" aria-hidden="true"></div>
+  <div class="mag-cursor-dot is-hidden" id="magCursorDot" aria-hidden="true"></div>
+  <div class="mag-cursor-circle is-hidden" id="magCursorCircle" aria-hidden="true"></div>
 
   <!-- HERO STAGE (EXACT SCREENSHOT MATCH) -->
   <header class="hero-stage" id="hero">
@@ -314,7 +314,8 @@
       <div class="brain-network-stage" id="brainNetworkStage">
         <canvas id="brainCanvas" class="brain-canvas"></canvas>
         <!-- Floating Hovering Quick-Launch Pill with Button for 3D Book -->
-        <aside class="brain-stage-book-pill" id="stageBookFloatingPill" aria-label="Quantum Giggles 3D Book Quick Launch">
+        <aside class="brain-stage-book-pill" id="stageBookFloatingPill"
+          aria-label="Quantum Giggles 3D Book Quick Launch">
           <div class="bs-pill-left">
             <span class="bs-pill-dot gold-pulse" aria-hidden="true"></span>
             <div class="bs-pill-text">
@@ -322,12 +323,14 @@
               <span class="bs-pill-title">Quantum Giggles</span>
             </div>
           </div>
-          <button class="bs-pill-btn" id="stageOpenBookBtn" type="button" aria-label="Open Quantum Giggles 3D Interactive Book">
-            <svg class="bs-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-              <path d="M9 7h6"/>
-              <path d="M9 11h4"/>
+          <button class="bs-pill-btn" id="stageOpenBookBtn" type="button"
+            aria-label="Open Quantum Giggles 3D Interactive Book">
+            <svg class="bs-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              <path d="M9 7h6" />
+              <path d="M9 11h4" />
             </svg>
             <span>Open 3D Book</span>
             <span class="bs-btn-arrow" aria-hidden="true">↗</span>
@@ -406,9 +409,7 @@
     <!-- FOOTER BOTTOM -->
     <footer class="footer-bottom-v2">
       <div>© 2026 Prabhdeep Singh &bull; Nabha, Punjab, India</div>
-      <div>
-        <a href="../index.html" class="back-to-v1-link">← Switch to Editorial Edition (v1)</a>
-      </div>
+      <a href="#hero" class="back-to-v1-link" id="footerBackToTopBtn" aria-label="Back to top">Back to top ↑</a>
     </footer>
   </main>
 
@@ -1045,6 +1046,10 @@
         <button class="book-ctrl-action-btn" id="bookToggleCoverBtn" title="Close or Open Cover">
           <span>Close Cover</span>
         </button>
+
+        <button class="book-ctrl-action-btn book-exit-btn" id="bookExitBtn" title="Close Book & Return to Portfolio">
+          <span>✕ Close Book</span>
+        </button>
       </div>
 
     </div> <!-- /book-3d-stage -->
@@ -1200,6 +1205,9 @@
         style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: #fff; text-decoration: none; display: inline-flex; align-items: center;">
         Read Full Article ↗
       </a>
+      <button class="newspaper-ctrl-action-btn news-exit-btn" id="newsExitBtn" type="button" title="Close Dispatch & Return">
+        ✕ Close Dispatch
+      </button>
     </div>
 
   </div>
@@ -1245,7 +1253,7 @@
 
   <!-- PDF.js Mozilla Library for In-Browser Vector Rendering -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=3.9"></script>
+  <script src="app.js?v=4.5"></script>
 </body>
 
 </html>

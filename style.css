@@ -48,12 +48,11 @@
 
 html {
   font-size: 16px;
-  scroll-behavior: smooth;
   scrollbar-gutter: stable;
   background-color: var(--bg-hero);
   color: var(--text-white);
   overflow-x: hidden;
-  max-width: 100vw;
+  overflow-x: clip;
 }
 
 body {
@@ -61,8 +60,6 @@ body {
   background-color: var(--bg-hero);
   color: var(--text-white);
   line-height: 1.6;
-  overflow-x: hidden;
-  max-width: 100vw;
   position: relative;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -81,6 +78,29 @@ button {
   cursor: pointer;
 }
 
+/* Touch-action: remove 300ms tap delay on all interactive elements */
+a,
+button,
+[role="button"],
+.work-row-v2,
+.patent-card-v2,
+.dock-btn,
+.channel-pill-v2,
+.cmd-palette-trigger,
+.bs-pill-btn,
+.brain-tooltip-launch-btn,
+.modal-close-btn-v2,
+.book-hud-close-btn,
+.newspaper-hud-close-btn,
+.floating-circle-arrow,
+.shelf-book-item,
+input,
+textarea,
+select {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* --------------------------------------------------------------------------
    03. MAGNETIC BALL CURSOR (Awwwards Style)
    -------------------------------------------------------------------------- */
@@ -88,24 +108,30 @@ button {
 
   html,
   body,
-  a,
-  button {
-    cursor: none;
+  *,
+  *::before,
+  *::after {
+    cursor: none !important;
+  }
+
+  input,
+  textarea {
+    cursor: text !important;
   }
 
   .mag-cursor-dot {
     position: fixed;
     top: 0;
     left: 0;
-    width: 12px;
-    height: 12px;
+    width: 8px;
+    height: 8px;
     background-color: #ffffff;
     border-radius: 50%;
     pointer-events: none;
     z-index: 99999;
     transform: translate(-50%, -50%);
-    transition: width 0.2s var(--ease-out-expo), height 0.2s var(--ease-out-expo), background-color 0.2s ease, opacity 0.2s ease;
-    mix-blend-mode: difference;
+    transition: width 0.2s var(--ease-out-expo), height 0.2s var(--ease-out-expo), opacity 0.2s ease;
+    box-shadow: 0 0 3px rgba(255, 255, 255, 0.9), 0 0 1px rgba(0, 0, 0, 0.8);
     will-change: transform;
   }
 
@@ -113,34 +139,64 @@ button {
     position: fixed;
     top: 0;
     left: 0;
-    width: 50px;
-    height: 50px;
-    border: 1px solid rgba(255, 255, 255, 0.45);
+    width: 42px;
+    height: 42px;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    background: transparent;
     border-radius: 50%;
     pointer-events: none;
     z-index: 99998;
     transform: translate(-50%, -50%);
-    transition: width 0.3s var(--ease-out-expo), height 0.3s var(--ease-out-expo), border-color 0.2s ease, opacity 0.2s ease;
+    transition: width 0.25s var(--ease-out-expo), height 0.25s var(--ease-out-expo), border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
     will-change: transform;
   }
 
   .mag-cursor-dot.is-hovering {
-    width: 65px;
-    height: 65px;
-    background-color: rgba(255, 255, 255, 0.95);
+    width: 13px;
+    height: 13px;
+    background-color: #ffffff;
   }
 
   .mag-cursor-circle.is-hovering {
-    width: 85px;
-    height: 85px;
-    border-color: rgba(255, 255, 255, 0.8);
+    width: 62px;
+    height: 62px;
+    border-color: rgba(255, 255, 255, 0.9);
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .mag-cursor-dot.is-clicking {
+    transform: translate(-50%, -50%) scale(0.65);
+  }
+
+  .mag-cursor-circle.is-clicking {
+    transform: translate(-50%, -50%) scale(0.82);
+    border-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.18);
   }
 
   .mag-cursor-dot.is-hidden,
   .mag-cursor-circle.is-hidden {
     opacity: 0;
+    visibility: hidden;
   }
 }
+
+/* Prevent nested SVGs and decorative spans inside buttons from breaking mouse hover tracking */
+.dock-btn svg,
+.dock-btn img,
+.floating-circle-arrow .arrow-glyph,
+.cmd-palette-trigger *,
+.channel-pill-v2 svg,
+.channel-pill-v2 span,
+.pv-btn-icon svg,
+.pv-head-btn svg,
+.modal-close-btn-v2 *,
+.book-hud-close-btn *,
+.newspaper-hud-close-btn *,
+.bs-pill-btn * {
+  pointer-events: none;
+}
+
 
 @media (hover: none) or (pointer: coarse) {
 
@@ -156,7 +212,7 @@ button {
    -------------------------------------------------------------------------- */
 .hero-stage {
   position: relative;
-  width: 100vw;
+  width: 100%;
   min-height: 100vh;
   background-color: var(--bg-hero);
   overflow: hidden;
@@ -201,6 +257,7 @@ button {
 
 /* Quick Command Palette Trigger (⌘K) */
 .cmd-palette-trigger {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
@@ -770,13 +827,19 @@ button {
   .floating-dock-container.is-side-docked .dock-btn,
   .floating-dock-container.is-bottom-docked .dock-btn {
     opacity: 1 !important;
-    transform: none !important;
+    transform: none;
     animation: none !important;
     position: relative !important;
     pointer-events: auto !important;
     display: flex !important;
-    width: 38px !important;
-    height: 38px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .floating-dock-container .dock-btn:hover {
+    transform: scale(1.15) translateY(-3px) !important;
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
   }
 
   .floating-dock-container .dock-btn svg {
@@ -827,9 +890,23 @@ button {
 }
 
 .dock-btn:hover {
-  transform: scale(1.22) translateY(-6px);
+  transform: scale(1.14) translateY(-3px);
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
+}
+
+.dock-btn.is-current-section {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+.dock-btn.is-current-section:hover {
+  background: rgba(255, 255, 255, 0.26) !important;
+  color: #ffffff !important;
+}
+
+.floating-dock.is-magnifying .dock-btn {
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .dock-btn:hover svg {
@@ -1011,16 +1088,17 @@ button {
   display: grid;
   grid-template-columns: 160px 1.5fr 1fr auto;
   align-items: center;
-  padding: 2.4rem 0;
+  padding: 2.4rem 1.25rem;
+  margin: 0 -1.25rem;
   border-bottom: 1px solid var(--border-light);
-  transition: all 0.25s var(--ease-out-expo);
+  border-radius: 8px;
+  transition: transform 0.25s var(--ease-out-expo), background-color 0.25s var(--ease-out-expo);
   cursor: pointer;
 }
 
 .work-row-v2:hover {
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
-  background-color: rgba(255, 255, 255, 0.02);
+  transform: translateX(8px);
+  background-color: rgba(255, 255, 255, 0.04);
 }
 
 .work-year-v2 {
@@ -1055,13 +1133,18 @@ button {
 /* --------------------------------------------------------------------------
    FLOATING INTERACTIVE PROJECT CURSOR PREVIEW (Dennis Snellenberg Signature)
    -------------------------------------------------------------------------- */
+.floating-project-preview,
+.floating-project-preview * {
+  pointer-events: none !important;
+}
+
 .floating-project-preview {
   position: fixed;
   top: 0;
   left: 0;
   width: 320px;
   height: 190px;
-  pointer-events: none;
+  pointer-events: none !important;
   z-index: 850;
   border-radius: 16px;
   overflow: hidden;
@@ -1150,12 +1233,11 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: transform 0.3s var(--ease-elastic), border-color 0.25s ease, box-shadow 0.3s ease;
+  transition: border-color 0.25s ease, box-shadow 0.3s ease;
   cursor: pointer;
 }
 
 .patent-card-v2:hover {
-  transform: translateY(-8px);
   border-color: rgba(255, 255, 255, 0.25);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
@@ -2163,23 +2245,27 @@ button {
 }
 
 .channel-pill-v2 {
+  position: relative;
   border: 1px solid var(--border-light);
   padding: 1rem 1.8rem;
   border-radius: 9999px;
   font-size: 1.05rem;
   font-weight: 500;
   color: var(--text-light);
+  background: rgba(255, 255, 255, 0.03);
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
   transition: all 0.25s var(--ease-elastic);
+  cursor: pointer;
 }
 
 .channel-pill-v2:hover {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: #000000;
-  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.12);
 }
 
 .channel-icon {
@@ -2210,11 +2296,19 @@ button {
   color: var(--text-muted);
   text-decoration: underline;
   text-underline-offset: 4px;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .back-to-v1-link:hover {
   color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-2px);
 }
 
 /* --------------------------------------------------------------------------
@@ -3925,6 +4019,7 @@ button {
 }
 
 .bs-pill-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -4293,23 +4388,29 @@ button {
 }
 
 .book-hud-close-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   color: #ffffff;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
   transition: all 0.2s ease;
+  z-index: 50;
 }
 
 .book-hud-close-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
-  transform: scale(1.08);
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  transform: scale(1.1);
 }
 
 /* 3D Stage & Ambient Scene */
@@ -5140,6 +5241,20 @@ button {
   transform: translateY(-1px);
 }
 
+.book-ctrl-action-btn.book-exit-btn {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.book-ctrl-action-btn.book-exit-btn:hover {
+  background: rgba(239, 68, 68, 0.35);
+  border-color: rgba(239, 68, 68, 0.85);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(239, 68, 68, 0.35);
+}
+
 /* Responsive adjustments */
 @media (max-width: 900px) {
   .book-3d-object.is-open {
@@ -5284,24 +5399,29 @@ button {
 }
 
 .newspaper-hud-close-btn {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   font-size: 1.1rem;
-  transition: all 0.2s;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  z-index: 50;
 }
 
 .newspaper-hud-close-btn:hover {
-  background: rgba(239, 68, 68, 0.85);
-  border-color: #ef4444;
-  transform: rotate(90deg);
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  transform: scale(1.1);
 }
 
 /* 3D Newspaper Stage */
@@ -5858,6 +5978,20 @@ button {
   box-shadow: 0 6px 20px rgba(56, 189, 248, 0.45);
 }
 
+.newspaper-ctrl-action-btn.news-exit-btn {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.newspaper-ctrl-action-btn.news-exit-btn:hover {
+  background: rgba(239, 68, 68, 0.35);
+  border-color: rgba(239, 68, 68, 0.85);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.45);
+}
+
 @media (max-width: 900px) {
   .news-bottom-grid {
     grid-template-columns: 1fr;
@@ -5903,5 +6037,129 @@ button {
   }
   .news-headline {
     font-size: 1.15rem;
+  }
+}
+
+/* ==========================================================================
+   MOBILE PERFORMANCE OPTIMIZATIONS
+   Disable GPU-heavy effects on touch/mobile devices to prevent lag & hangs.
+   ========================================================================== */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+
+  /* --- Disable all backdrop-filter blur (extremely GPU-expensive on mobile) --- */
+  .floating-dock,
+  .floating-dock-container .floating-dock,
+  .floating-dock-container.is-side-docked .floating-dock,
+  .floating-dock-container.is-bottom-docked .floating-dock {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .brain-tooltip {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(10, 12, 20, 0.96) !important;
+  }
+
+  .brain-stage-book-pill {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(12, 14, 22, 0.95) !important;
+  }
+
+  .cmd-palette-overlay .cmd-palette-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .modal-overlay-v2 .modal-card-v2,
+  .book-modal-overlay,
+  .newspaper-modal-overlay {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .toast-pill {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .floating-project-preview {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* --- Disable will-change on mobile (saves GPU memory) --- */
+  .floating-project-preview,
+  .mag-cursor-dot,
+  .mag-cursor-circle,
+  .floating-dock-container,
+  .floating-dock,
+  .brain-canvas,
+  .work-row-v2,
+  .patent-card-v2,
+  .channel-pill-v2 {
+    will-change: auto !important;
+  }
+
+  /* --- Disable 3D transforms on patent cards (saves GPU compositing) --- */
+  .patent-card-v2 {
+    perspective: none !important;
+    transform-style: flat !important;
+    transform: none !important;
+  }
+
+  .patent-spotlight-layer {
+    display: none !important;
+  }
+
+  /* --- Simplify or disable expensive CSS animations on mobile --- */
+  .brain-stage-book-pill {
+    animation: none !important;
+  }
+
+  /* --- Reduce brain network stage height on mobile for less canvas area --- */
+  .brain-network-stage {
+    height: 420px !important;
+    margin-top: 1.5rem !important;
+  }
+
+  /* --- Ensure dock buttons have minimum 44x44 touch target --- */
+  .dock-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* --- Remove hover transforms that cause sticky hover states on touch-only devices --- */
+  @media (hover: none) and (pointer: coarse) {
+    .dock-btn:hover {
+      transform: none !important;
+    }
+
+    .work-row-v2:hover {
+      transform: none !important;
+    }
+
+    .channel-pill-v2:hover {
+      transform: none !important;
+    }
+  }
+
+
+}
+
+/* Prefer reduced motion: respect user system settings */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .brain-stage-book-pill {
+    animation: none !important;
   }
 }

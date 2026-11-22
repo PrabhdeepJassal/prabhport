@@ -24,12 +24,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const hasFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+  // Global helper allowing any module (e.g. Brain Canvas) to toggle cursor hover state
+  window.__setCustomCursorHover = null;
+
   if (hasFinePointer && cursorDot && cursorCircle) {
     let mouseX = window.innerWidth / 2;
     let mouseY = window.innerHeight / 2;
     let circleX = mouseX;
     let circleY = mouseY;
     let isVisible = true;
+    let isCurrentlyHovering = false;
 
     document.addEventListener('mousemove', (e) => {
       mouseX = e.clientX;
@@ -44,8 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
 
     function animateCursorCircle() {
-      circleX += (mouseX - circleX) * 0.16;
-      circleY += (mouseY - circleY) * 0.16;
+      circleX += (mouseX - circleX) * 0.18;
+      circleY += (mouseY - circleY) * 0.18;
       cursorCircle.style.transform = `translate3d(${circleX.toFixed(2)}px, ${circleY.toFixed(2)}px, 0) translate(-50%, -50%)`;
       requestAnimationFrame(animateCursorCircle);
     }
@@ -63,19 +67,105 @@ document.addEventListener('DOMContentLoaded', () => {
       cursorCircle.classList.remove('is-hidden');
     });
 
-    const hoverSelectors = 'a, button, [data-hover], .work-row-v2, .patent-card-v2, .floating-circle-arrow, .dock-btn, .hero-role-text, .hero-callout-group';
-    document.addEventListener('mouseover', (e) => {
-      if (e.target.closest(hoverSelectors)) {
+    document.addEventListener('mousedown', () => {
+      cursorDot.classList.add('is-clicking');
+      cursorCircle.classList.add('is-clicking');
+    });
+
+    document.addEventListener('mouseup', () => {
+      cursorDot.classList.remove('is-clicking');
+      cursorCircle.classList.remove('is-clicking');
+    });
+
+    // Complete list of all clickable elements across the site
+    const hoverSelectors = [
+      'a',
+      'button',
+      '[role="button"]',
+      '[role="tab"]',
+      '[data-hover]',
+      '.work-row-v2',
+      '.patent-card-v2',
+      '.floating-circle-arrow',
+      '.dock-btn',
+      '.hero-role-text',
+      '.hero-callout-group',
+      '.cmd-palette-trigger',
+      '.cmd-item',
+      '.bs-pill-btn',
+      '.brain-stage-book-pill',
+      '.brain-hud-clickable',
+      '.brain-tooltip',
+      '.brain-tooltip-launch-btn',
+      '.book-cover-front',
+      '.book-page-right',
+      '.book-page-left',
+      '.book-ctrl-btn',
+      '.book-ctrl-action-btn',
+      '.book-hud-close-btn',
+      '.newspaper-fold-btn',
+      '.newspaper-ctrl-action-btn',
+      '.newspaper-hud-close-btn',
+      '.newspaper-3d-object.is-folded',
+      '.channel-pill-v2',
+      '.modal-close-btn-v2',
+      '.pv-head-btn',
+      '.pv-tab-btn',
+      '.pv-btn-icon',
+      '.pv-zoom-label',
+      '.pv-btn-action',
+      '.btn-pill-v2',
+      '.amazon-buy-btn',
+      '.spread-restart-btn',
+      '.back-to-v1-link',
+      '.shelf-book-item'
+    ].join(', ');
+
+    const isHoverTarget = (el) => {
+      if (!el || typeof el.closest !== 'function') return false;
+      return el.closest(hoverSelectors) !== null;
+    };
+
+    const setHoverState = (hovering) => {
+      if (isCurrentlyHovering === hovering) return;
+      isCurrentlyHovering = hovering;
+      if (hovering) {
         cursorDot.classList.add('is-hovering');
         cursorCircle.classList.add('is-hovering');
+      } else {
+        cursorDot.classList.remove('is-hovering');
+        cursorCircle.classList.remove('is-hovering');
+      }
+    };
+
+    window.__setCustomCursorHover = (hovering) => {
+      setHoverState(Boolean(hovering));
+    };
+
+    document.addEventListener('mouseover', (e) => {
+      // Over text inputs, hide custom cursor to show native text selection I-beam
+      if (e.target && e.target.closest && e.target.closest('input, textarea')) {
+        cursorDot.classList.add('is-hidden');
+        cursorCircle.classList.add('is-hidden');
+        return;
+      } else if (isVisible && cursorDot.classList.contains('is-hidden')) {
+        cursorDot.classList.remove('is-hidden');
+        cursorCircle.classList.remove('is-hidden');
+      }
+
+      if (isHoverTarget(e.target)) {
+        setHoverState(true);
       }
     });
 
     document.addEventListener('mouseout', (e) => {
-      if (e.target.closest(hoverSelectors)) {
-        cursorDot.classList.remove('is-hovering');
-        cursorCircle.classList.remove('is-hovering');
+      const toEl = e.relatedTarget;
+      // If pointer is moving to another interactive element or descendant,
+      // prevent jitter by maintaining the active hover state!
+      if (isHoverTarget(toEl)) {
+        return;
       }
+      setHoverState(false);
     });
   }
 
@@ -89,24 +179,38 @@ document.addEventListener('DOMContentLoaded', () => {
   const roleLine1    = document.getElementById('roleLine1');
   const roleLine2    = document.getElementById('roleLine2');
 
-  // Magnetic Elastic Motion for Callout Group & Arrow
+  // Magnetic Elastic Motion for Callout Group & Arrow (with safety clamping to prevent edge jitter)
   if (calloutGroup && hasFinePointer) {
     let calloutRect = null;
+    let calloutRaf = null;
+
     calloutGroup.addEventListener('mouseenter', () => {
       calloutRect = calloutGroup.getBoundingClientRect();
     });
 
     calloutGroup.addEventListener('mousemove', (e) => {
       if (!calloutRect) calloutRect = calloutGroup.getBoundingClientRect();
-      const centerX = calloutRect.left + calloutRect.width / 2;
-      const centerY = calloutRect.top + calloutRect.height / 2;
-      const deltaX = (e.clientX - centerX) * 0.22;
-      const deltaY = (e.clientY - centerY) * 0.22;
-      calloutGroup.style.transform = `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0)`;
+      if (calloutRaf) return;
+
+      calloutRaf = requestAnimationFrame(() => {
+        calloutRaf = null;
+        if (!calloutRect) return;
+        const centerX = calloutRect.left + calloutRect.width / 2;
+        const centerY = calloutRect.top + calloutRect.height / 2;
+        const rawDeltaX = (e.clientX - centerX) * 0.16;
+        const rawDeltaY = (e.clientY - centerY) * 0.16;
+        const deltaX = Math.max(-14, Math.min(14, rawDeltaX));
+        const deltaY = Math.max(-10, Math.min(10, rawDeltaY));
+        calloutGroup.style.transform = `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0)`;
+      });
     });
 
     calloutGroup.addEventListener('mouseleave', () => {
       calloutRect = null;
+      if (calloutRaf) {
+        cancelAnimationFrame(calloutRaf);
+        calloutRaf = null;
+      }
       calloutGroup.style.transform = 'translate3d(0px, 0px, 0)';
     });
   }
@@ -289,11 +393,9 @@ document.addEventListener('DOMContentLoaded', () => {
       dockButtons.forEach((btn) => {
         const target = btn.getAttribute('data-target');
         if (target === currentId) {
-          btn.style.color = '#ffffff';
-          btn.style.background = 'rgba(255, 255, 255, 0.18)';
+          btn.classList.add('is-current-section');
         } else {
-          btn.style.color = '';
-          btn.style.background = '';
+          btn.classList.remove('is-current-section');
         }
       });
     }
@@ -3762,7 +3864,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function onMouseMove(e) {
-      if (e.target && (e.target === tooltip || tooltip.contains(e.target))) {
+      if (e.target && (e.target === tooltip || tooltip.contains(e.target) || e.target.closest?.('.brain-hud'))) {
+        if (hoveredNode) {
+          hoveredNode = null;
+          updateTooltip(null);
+          window.__setCustomCursorHover?.(false);
+        }
         return;
       }
       const rect = stage.getBoundingClientRect();
@@ -3774,24 +3881,27 @@ document.addEventListener('DOMContentLoaded', () => {
       if (found !== hoveredNode) {
         hoveredNode = found;
         if (hoveredNode) {
-          stage.style.cursor = 'pointer';
+          if (!hasFinePointer) stage.style.cursor = 'pointer';
+          window.__setCustomCursorHover?.(true);
           updateTooltip(hoveredNode);
         } else {
-          stage.style.cursor = 'default';
+          if (!hasFinePointer) stage.style.cursor = 'default';
+          window.__setCustomCursorHover?.(false);
           updateTooltip(null);
         }
       }
     }
 
     function onMouseLeave(e) {
-      if (e.relatedTarget && (stage.contains(e.relatedTarget) || e.relatedTarget === tooltip || tooltip.contains(e.relatedTarget))) {
+      if (e.relatedTarget && (stage.contains(e.relatedTarget) || e.relatedTarget === tooltip || tooltip.contains(e.relatedTarget) || e.relatedTarget.closest?.('.brain-hud'))) {
         return;
       }
       mouse.isInside = false;
       mouse.x = -9999;
       mouse.y = -9999;
       hoveredNode = null;
-      stage.style.cursor = 'default';
+      if (!hasFinePointer) stage.style.cursor = 'default';
+      window.__setCustomCursorHover?.(false);
       updateTooltip(null);
     }
 
@@ -4090,6 +4200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let dockRaf = null;
 
     dockPill.addEventListener('mouseenter', () => {
+      dockPill.classList.add('is-magnifying');
       const isSide = dockContainer.classList.contains('is-side-docked');
       cachedBtns = Array.from(dockPill.querySelectorAll('.dock-btn')).map((btn) => {
         const rect = btn.getBoundingClientRect();
@@ -4126,6 +4237,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     dockPill.addEventListener('mouseleave', () => {
+      dockPill.classList.remove('is-magnifying');
       cachedBtns = null;
       if (dockRaf) {
         cancelAnimationFrame(dockRaf);
