@@ -15,16 +15,16 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=4.5">
+  <link rel="stylesheet" href="style.css?v=4.6">
 </head>
 
 <body>
 
-  <!-- Magnetic Cursor (Awwwards Ball) -->
+  <!-- Magnetic cursor -->
   <div class="mag-cursor-dot is-hidden" id="magCursorDot" aria-hidden="true"></div>
   <div class="mag-cursor-circle is-hidden" id="magCursorCircle" aria-hidden="true"></div>
 
-  <!-- HERO STAGE (EXACT SCREENSHOT MATCH) -->
+  <!-- HERO -->
   <header class="hero-stage" id="hero">
     <!-- Top Navigation Bar -->
     <div class="hero-top-nav">
@@ -41,13 +41,13 @@
       </button>
 
       <div class="hero-header-desc">
-        Passionate Creative Designer and Developer, dedicated to crafting innovative solutions and exceptional digital
-        experiences through modern technologies
+        Software engineer at Mphasis, working on Java full-stack systems. Before that I built voice AI agents at
+        Mavriq and researched quantum computing at Chitkara University.
       </div>
     </div>
 
 
-    <!-- Interactive Role Callout Next to Picture (Screenshot Aesthetic) -->
+    <!-- Rotating role callout next to the portrait -->
     <div class="hero-callout-group" id="heroCalloutGroup">
       <div class="hero-role-text" id="heroRoleText" role="button" tabindex="0"
         title="Click to cycle interactive skills">
@@ -63,8 +63,8 @@
     <div class="hero-centerpiece">
       <!-- Centered Portrait Cutout -->
       <div class="hero-portrait-wrapper">
-        <img src="v2/assets/Smiling%20Sikh%20Man%20in%20Turban%20and%20Shirt.png" alt="Prabhdeep Singh"
-          class="hero-portrait-img">
+        <img src="assets/hero-portrait.webp" alt="Prabhdeep Singh" class="hero-portrait-img" fetchpriority="high"
+          decoding="async">
       </div>
 
       <!-- Giant Marquee running across bottom half OVER the portrait -->
@@ -79,7 +79,7 @@
     </div>
   </header>
 
-  <!-- CURVED PORTAL TRANSITION (Dennis Snellenberg Iconic Arc) -->
+  <!-- Curved transition into the dark content -->
   <div class="curved-hero-arc" aria-hidden="true">
     <svg class="curved-arc-svg" viewBox="0 0 1440 90" preserveAspectRatio="none">
       <path id="heroCurvePath" d="M 0,0 Q 720,80 1440,0 L 1440,90 L 0,90 Z"></path>
@@ -125,8 +125,7 @@
       <!-- 4. Central Headshot Avatar -->
       <button class="dock-btn dock-avatar-btn" data-target="#about" aria-label="About Prabhdeep">
         <div class="dock-avatar-ring">
-          <img src="v2/assets/Cheerful%20Turbaned%20Avatar%20Portrait.png" alt="Prabhdeep avatar"
-            class="dock-avatar-img">
+          <img src="assets/avatar.webp" alt="Prabhdeep avatar" class="dock-avatar-img" decoding="async">
         </div>
         <span class="dock-tooltip">About</span>
       </button>
@@ -170,7 +169,7 @@
   <main class="main-wrapper">
     <!-- ABOUT MANIFESTO -->
     <section class="studio-section" id="about">
-      <div class="section-label">01 // PHILOSOPHY &amp; PROFILE</div>
+      <div class="section-label">01 · About</div>
       <h2 class="statement-headline">
         Helping ambitious brands, teams, and research labs turn <em>quantum mechanics, autonomous voice agents,</em> and
         full-stack software into transformative products.
@@ -198,7 +197,7 @@
 
     <!-- SELECTED WORK & EXPERIENCE -->
     <section class="studio-section" id="work">
-      <div class="section-label">02 // CAREER TRAJECTORY</div>
+      <div class="section-label">02 · Experience</div>
       <div class="work-table-v2" id="workTableV2">
         <!-- Row 1: Mphasis -->
         <div class="work-row-v2" data-project-id="mphasis" role="button" tabindex="0">
@@ -236,7 +235,7 @@
 
     <!-- 4 PATENTS SHOWCASE -->
     <section class="studio-section" id="patents">
-      <div class="section-label">03 // INTELLECTUAL PROPERTY</div>
+      <div class="section-label">03 · Patents</div>
       <div class="patents-grid-v2">
         <!-- Patent 1 -->
         <div class="patent-card-v2" data-patent-id="p1">
@@ -249,7 +248,7 @@
             Integrated dry-contact EEG sensors detecting alpha-to-theta transition waves to verify sleep onset and
             automatically mute audio, equipped with internal UV-C chambers to sterilize in-ear bacteria.
           </p>
-          <span class="patent-action-v2">Inspect Patent PDF Gazette &amp; Blueprint →</span>
+          <span class="patent-action-v2">Read patent →</span>
         </div>
 
         <!-- Patent 2 -->
@@ -263,7 +262,7 @@
             Diagnostic trichology wand with multi-spectral optical reflectance imaging evaluating scalp pathogen
             presence, sebum oxidation, and microscopic hair cuticle damage.
           </p>
-          <span class="patent-action-v2">Inspect Patent PDF Gazette &amp; Blueprint →</span>
+          <span class="patent-action-v2">Read patent →</span>
         </div>
 
         <!-- Patent 3 -->
@@ -277,7 +276,7 @@
             Kinetic ankle strap featuring piezoelectric impact transducers and 6-axis IMU velocity tracking, triggering
             real-time DSP physical-modeling synthesis of traditional Ghungroo brass bells.
           </p>
-          <span class="patent-action-v2">Inspect Patent PDF Gazette &amp; Blueprint →</span>
+          <span class="patent-action-v2">Read patent →</span>
         </div>
 
         <!-- Patent 4 -->
@@ -291,22 +290,21 @@
             Replaces ambiguous red/green indicator LEDs with high-contrast tactile OLED numeric telemetry for colorblind
             accessibility, paired with fingerprint multi-user profile switching.
           </p>
-          <span class="patent-action-v2">Inspect Patent PDF Gazette &amp; Blueprint →</span>
+          <span class="patent-action-v2">View details →</span>
         </div>
       </div>
     </section>
 
-    <!-- 04 & 05 // THE QUANTUM MIND: NEURAL BRAIN NETWORK -->
+    <!-- RESEARCH & WRITING: interactive map of the book and articles -->
     <section class="studio-section brain-section" id="book">
       <div id="articles" style="position: relative; top: -100px; visibility: hidden;"></div>
-      <div class="section-label">04 // THE QUANTUM MIND &bull; PUBLICATIONS &amp; RESEARCH NEURAL NETWORK</div>
+      <div class="section-label">04 · Research &amp; Writing</div>
       <div class="section-heading-wrap">
         <h2 class="studio-title-v2">The Research Brain.</h2>
         <p class="studio-subtitle-v2">
-          A living dual-hemisphere cerebral connectome. The central commanding hyper-core &mdash; <strong
-            style="color: #fbbf24;">QUANTUM GIGGLES</strong> &mdash; actively consumes and synthesizes incoming research
-          streams from the 4 primary master hubs and 14 sub-masters. Filaments magnetically pull toward your cursor
-          &mdash; click any glowing node to read the treatise or book.
+          My book, <strong style="color: #fbbf24;">Quantum Giggles</strong>, sits at the centre, linked to four
+          research articles on dark energy, space radiation, quantum computing and warp drives. Click any labelled
+          node to read one.
         </p>
       </div>
 
@@ -358,7 +356,7 @@
     </section>
     <!-- BIG CONTACT HERO SECTION -->
     <section class="contact-hero-v2" id="contact">
-      <div class="section-label">05 // TRANSMISSION DESK</div>
+      <div class="section-label">05 · Contact</div>
       <h2 class="contact-giant-title">
         Let’s work<br>together.
       </h2>
@@ -414,7 +412,7 @@
   </main>
 
   <!-- PATENT TECHNICAL BLUEPRINT & CUSTOM PDF VIEWER MODAL -->
-  <div class="modal-overlay-v2 patent-modal-overlay" id="patentModalV2" role="dialog" aria-modal="true"
+  <div class="modal-overlay-v2 patent-modal-overlay" id="patentModalV2" data-lenis-prevent role="dialog" aria-modal="true"
     aria-labelledby="patentModalTitleV2">
     <div class="modal-card-v2 patent-modal-card" id="patentModalCardV2">
       <!-- Top Header / Bar -->
@@ -561,7 +559,7 @@
   </div>
 
   <!-- CURRICULUM VITAE MODAL -->
-  <div class="modal-overlay-v2" id="resumeModalV2" role="dialog" aria-modal="true">
+  <div class="modal-overlay-v2" id="resumeModalV2" data-lenis-prevent role="dialog" aria-modal="true">
     <div class="modal-card-v2">
       <div class="modal-head-v2">
         <h3 class="modal-title-v2">Prabhdeep Singh — Curriculum Vitae</h3>
@@ -604,7 +602,7 @@
         <p style="margin-bottom: 1.5rem;">4. Colorblind Multi-User Biometric Electric Toothbrush (Filed)</p>
 
         <div style="margin-top: 2rem;">
-          <button onclick="window.print()" class="btn-pill-v2"
+          <button type="button" id="cvPrintBtn" class="btn-pill-v2"
             style="padding: 0.65rem 1.6rem; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 0.55rem;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
@@ -620,7 +618,7 @@
   </div>
 
   <!-- PROJECT DEEP-DIVE ARCHITECTURE MODAL -->
-  <div class="modal-overlay-v2" id="projectModalV2" role="dialog" aria-modal="true">
+  <div class="modal-overlay-v2" id="projectModalV2" data-lenis-prevent role="dialog" aria-modal="true">
     <div class="modal-card-v2">
       <div class="modal-head-v2">
         <h3 class="modal-title-v2" id="projectModalTitleV2">Architecture Deep Dive</h3>
@@ -633,7 +631,7 @@
   </div>
 
   <!-- RESEARCH ARTICLE DEEP-DIVE MODAL -->
-  <div class="modal-overlay-v2" id="articleModalV2" role="dialog" aria-modal="true"
+  <div class="modal-overlay-v2" id="articleModalV2" data-lenis-prevent role="dialog" aria-modal="true"
     aria-labelledby="articleModalTitleV2">
     <div class="modal-card-v2 article-modal-card">
       <div class="modal-head-v2">
@@ -650,7 +648,7 @@
   </div>
 
   <!-- 3D INTERACTIVE BOOK EXPERIENCE MODAL (QUANTUM GIGGLES) -->
-  <div class="book-modal-overlay" id="bookModal3D" role="dialog" aria-modal="true"
+  <div class="book-modal-overlay" id="bookModal3D" data-lenis-prevent role="dialog" aria-modal="true"
     aria-label="Quantum Giggles 3D Interactive Book">
     <!-- Top HUD Bar -->
     <div class="book-modal-hud">
@@ -677,7 +675,7 @@
 
         <!-- ================= CLOSED FRONT COVER (OFFICIAL BOOK COVER) ================= -->
         <div class="book-cover-front" id="bookCoverFront" title="Click to Open Book">
-          <img src="book.jpg" class="book-cover-img"
+          <img src="assets/book-cover.webp" class="book-cover-img" decoding="async"
             alt="Quantum Giggles: Laughing Through Cosmic Wonders by Prabhdeep Singh">
 
           <!-- Realistic Spine Crease Shadow & Reflection Sheen -->
@@ -686,7 +684,7 @@
 
           <!-- Pulsing interactive invitation banner on the cover -->
           <div class="book-cover-tap-prompt">
-            <span>📖 Click Cover to Open &amp; Turn Pages</span>
+            <span>Click the cover to open</span>
           </div>
 
           <!-- Page edge block (simulating closed thickness) -->
@@ -1056,7 +1054,7 @@
   </div>
 
   <!-- 3D INTERACTIVE NEWSPAPER / SCIENTIFIC BROADSHEET MODAL -->
-  <div class="newspaper-modal-overlay" id="newspaperModal3D" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="newspaper-modal-overlay" id="newspaperModal3D" data-lenis-prevent role="dialog" aria-modal="true" aria-hidden="true">
 
     <!-- Top HUD Navigation -->
     <div class="newspaper-modal-hud">
@@ -1205,7 +1203,8 @@
         style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: #fff; text-decoration: none; display: inline-flex; align-items: center;">
         Read Full Article ↗
       </a>
-      <button class="newspaper-ctrl-action-btn news-exit-btn" id="newsExitBtn" type="button" title="Close Dispatch & Return">
+      <button class="newspaper-ctrl-action-btn news-exit-btn" id="newsExitBtn" type="button"
+        title="Close Dispatch & Return">
         ✕ Close Dispatch
       </button>
     </div>
@@ -1214,7 +1213,7 @@
 
 
 
-  <!-- FLOATING INTERACTIVE PROJECT CURSOR PREVIEW (Dennis Snellenberg Signature) -->
+  <!-- Floating project preview that follows the cursor over the work list -->
   <div class="floating-project-preview" id="floatingProjectPreview" aria-hidden="true">
     <div class="preview-card" id="previewCard">
       <div class="preview-badge" id="previewBadge">Mphasis • Enterprise</div>
@@ -1225,7 +1224,7 @@
   </div>
 
   <!-- MACOS SPOTLIGHT COMMAND PALETTE (⌘K / Ctrl+K) -->
-  <div class="cmd-palette-overlay" id="cmdPaletteOverlay" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="cmd-palette-overlay" id="cmdPaletteOverlay" data-lenis-prevent role="dialog" aria-modal="true" aria-hidden="true">
     <div class="cmd-palette-card">
       <div class="cmd-palette-input-wrap">
         <svg class="cmd-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1251,9 +1250,9 @@
   <div class="toast-notification-hud" id="toastNotificationHud" aria-live="polite"></div>
 
 
-  <!-- PDF.js Mozilla Library for In-Browser Vector Rendering -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=4.5"></script>
+  <!-- Smooth scrolling (desktop only; app.js falls back to native scroll if this fails to load) -->
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script src="app.js?v=4.6"></script>
 </body>
 
 </html>

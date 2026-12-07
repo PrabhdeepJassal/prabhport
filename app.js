@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * PRABHDEEP SINGH — V2 MODERN MINIMAL AWWWARDS ENGINE
+ * PRABHDEEP SINGH — PORTFOLIO SCRIPTS
  * ============================================================================
  * Features:
  *  01. Magnetic Ball Cursor System
@@ -16,10 +16,68 @@
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
 
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* --------------------------------------------------------------------------
+     SHARED SCROLL LOCK
+     Each overlay registers itself, so closing one overlay never re-enables page
+     scrolling while another is still open.
+     -------------------------------------------------------------------------- */
+  let lenis = null;
+  const openLayers = new Set();
+
+  function lockScroll(key) {
+    openLayers.add(key);
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('is-modal-open');
+    if (lenis) lenis.stop();
+  }
+
+  function unlockScroll(key) {
+    openLayers.delete(key);
+    if (openLayers.size === 0) {
+      document.body.style.overflow = '';
+      document.body.classList.remove('is-modal-open');
+      if (lenis) lenis.start();
+    }
+  }
+
+  // One smooth-scroll helper for every in-page jump (dock, palette, buttons)
+  function smoothScrollTo(target) {
+    const behavior = prefersReducedMotion ? 'auto' : 'smooth';
+    if (typeof target === 'number') {
+      if (lenis) lenis.scrollTo(target, { duration: 1.2 });
+      else window.scrollTo({ top: target, behavior });
+      return;
+    }
+    const el = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!el) return;
+    if (lenis) lenis.scrollTo(el, { duration: 1.2 });
+    else el.scrollIntoView({ behavior });
+  }
+
+  // Inertia smooth scrolling for mouse / trackpad. Touch screens and
+  // "reduce motion" users keep the browser's native scrolling.
+  const canSmoothScroll = typeof window.Lenis === 'function'
+    && !prefersReducedMotion
+    && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (canSmoothScroll) {
+    try {
+      lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true, wheelMultiplier: 1 });
+      const lenisRaf = (time) => {
+        lenis.raf(time);
+        requestAnimationFrame(lenisRaf);
+      };
+      requestAnimationFrame(lenisRaf);
+    } catch (err) {
+      lenis = null;
+    }
+  }
+
   /* ==========================================================================
-     01. MAGNETIC BALL CURSOR (Awwwards Style)
+     01. MAGNETIC BALL CURSOR
      ========================================================================== */
-  const cursorDot    = document.getElementById('magCursorDot');
+  const cursorDot = document.getElementById('magCursorDot');
   const cursorCircle = document.getElementById('magCursorCircle');
 
   const hasFinePointer = window.matchMedia('(hover: hover) or (pointer: fine)').matches;
@@ -156,6 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function handlePointerMove(e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
       snapCursor(e.clientX, e.clientY);
 
       // Over text inputs, hide custom cursor to show native text selection I-beam
@@ -176,7 +235,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    window.addEventListener('mousemove', handlePointerMove, { passive: true });
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     // Instantly snap cursor on wheel / trackpad scroll even before physical mouse moves!
@@ -242,17 +300,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.body && typeof document.body.focus === 'function') {
       document.body.focus({ preventScroll: true });
     }
-  } catch (e) {}
+  } catch (e) { }
 
 
   /* ==========================================================================
      02. INTERACTIVE ROLE CALLOUT & MAGNETIC FLOATING ARROW
      ========================================================================== */
   const calloutGroup = document.getElementById('heroCalloutGroup');
-  const arrowBtn     = document.getElementById('heroArrowBtn');
-  const roleText     = document.getElementById('heroRoleText');
-  const roleLine1    = document.getElementById('roleLine1');
-  const roleLine2    = document.getElementById('roleLine2');
+  const arrowBtn = document.getElementById('heroArrowBtn');
+  const roleText = document.getElementById('heroRoleText');
+  const roleLine1 = document.getElementById('roleLine1');
+  const roleLine2 = document.getElementById('roleLine2');
 
   // Magnetic Elastic Motion for Callout Group & Arrow (smooth, jitter-free spring)
   if (calloutGroup && hasFinePointer) {
@@ -297,7 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { line1: 'Creative', line2: 'Designer & Developer' },
     { line1: 'AI & ML', line2: 'Conversational Voice' },
     { line1: 'Quantum', line2: 'Computing Researcher' },
-    { line1: 'Inventor', line2: '4 Granted Patents' }
+    { line1: 'Inventor', line2: '4 Patents · 3 Published' }
   ];
 
   let currentRoleIdx = 0;
@@ -344,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e.stopPropagation();
       const target = document.getElementById('work') || document.getElementById('about');
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth' });
+        smoothScrollTo(target);
       }
     });
   }
@@ -354,8 +412,8 @@ document.addEventListener('DOMContentLoaded', () => {
      03. FLOATING MACOS DOCK NAVIGATION & DYNAMIC SIDE-SNAP MORPH
      ========================================================================== */
   const dockContainer = document.querySelector('.floating-dock-container');
-  const dockButtons   = document.querySelectorAll('.dock-btn[data-target]');
-  const sections      = document.querySelectorAll('section[id], header[id]');
+  const dockButtons = document.querySelectorAll('.dock-btn[data-target]');
+  const sections = document.querySelectorAll('section[id], header[id]');
 
   // Smooth scroll click handler
   dockButtons.forEach((btn) => {
@@ -364,7 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (targetId) {
         const targetEl = document.querySelector(targetId);
         if (targetEl) {
-          targetEl.scrollIntoView({ behavior: 'smooth' });
+          smoothScrollTo(targetEl);
         }
       }
     });
@@ -535,39 +593,62 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ==========================================================================
      04. CUSTOM IN-MODAL PATENT PDF VIEWER & BLUEPRINT INSPECTION
      ========================================================================== */
-  const patentModal           = document.getElementById('patentModalV2');
-  const patentModalCard       = document.getElementById('patentModalCardV2');
-  const patentModalTitle      = document.getElementById('patentModalTitleV2');
-  const patentModalKicker     = document.getElementById('patentModalKicker');
-  const patentModalClose      = document.getElementById('patentModalCloseV2');
-  const patentModalBody       = document.getElementById('patentModalBodyV2');
-  const pvMaximizeBtn         = document.getElementById('pvMaximizeBtn');
-  const pvTabPdf              = document.getElementById('pvTabPdf');
-  const pvTabSpecs            = document.getElementById('pvTabSpecs');
-  const pvStatusBadge         = document.getElementById('pvStatusBadge');
-  const pvPdfToolbarControls  = document.getElementById('pvPdfToolbarControls');
-  const pvPrevPageBtn         = document.getElementById('pvPrevPageBtn');
-  const pvNextPageBtn         = document.getElementById('pvNextPageBtn');
-  const pvCurrentPageEl       = document.getElementById('pvCurrentPage');
-  const pvTotalPagesEl        = document.getElementById('pvTotalPages');
-  const pvZoomOutBtn          = document.getElementById('pvZoomOutBtn');
-  const pvZoomInBtn           = document.getElementById('pvZoomInBtn');
-  const pvZoomLevelBtn        = document.getElementById('pvZoomLevelBtn');
-  const pvFitWidthBtn         = document.getElementById('pvFitWidthBtn');
-  const pvPdfPane             = document.getElementById('pvPdfPane');
-  const pvSpecsPane           = document.getElementById('pvSpecsPane');
-  const pvScrollViewport      = document.getElementById('pvScrollViewport');
-  const pvLoader              = document.getElementById('pvLoader');
-  const pvCanvasFlow          = document.getElementById('pvCanvasFlow');
-  const pvEmbedContainer      = document.getElementById('pvEmbedContainer');
-  const pvNoticeContainer     = document.getElementById('pvNoticeContainer');
-  const pvNoticeSwitchSpecsBtn= document.getElementById('pvNoticeSwitchSpecsBtn');
+  const patentModal = document.getElementById('patentModalV2');
+  const patentModalCard = document.getElementById('patentModalCardV2');
+  const patentModalTitle = document.getElementById('patentModalTitleV2');
+  const patentModalKicker = document.getElementById('patentModalKicker');
+  const patentModalClose = document.getElementById('patentModalCloseV2');
+  const patentModalBody = document.getElementById('patentModalBodyV2');
+  const pvMaximizeBtn = document.getElementById('pvMaximizeBtn');
+  const pvTabPdf = document.getElementById('pvTabPdf');
+  const pvTabSpecs = document.getElementById('pvTabSpecs');
+  const pvStatusBadge = document.getElementById('pvStatusBadge');
+  const pvPdfToolbarControls = document.getElementById('pvPdfToolbarControls');
+  const pvPrevPageBtn = document.getElementById('pvPrevPageBtn');
+  const pvNextPageBtn = document.getElementById('pvNextPageBtn');
+  const pvCurrentPageEl = document.getElementById('pvCurrentPage');
+  const pvTotalPagesEl = document.getElementById('pvTotalPages');
+  const pvZoomOutBtn = document.getElementById('pvZoomOutBtn');
+  const pvZoomInBtn = document.getElementById('pvZoomInBtn');
+  const pvZoomLevelBtn = document.getElementById('pvZoomLevelBtn');
+  const pvFitWidthBtn = document.getElementById('pvFitWidthBtn');
+  const pvPdfPane = document.getElementById('pvPdfPane');
+  const pvSpecsPane = document.getElementById('pvSpecsPane');
+  const pvScrollViewport = document.getElementById('pvScrollViewport');
+  const pvLoader = document.getElementById('pvLoader');
+  const pvCanvasFlow = document.getElementById('pvCanvasFlow');
+  const pvEmbedContainer = document.getElementById('pvEmbedContainer');
+  const pvNoticeContainer = document.getElementById('pvNoticeContainer');
+  const pvNoticeSwitchSpecsBtn = document.getElementById('pvNoticeSwitchSpecsBtn');
 
-  // Configure PDF.js worker if library is present
-  if (window.pdfjsLib) {
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  // PDF.js is only downloaded the first time a visitor opens (or hovers) a patent
+  const PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  let pdfJsPromise = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (!pdfJsPromise) {
+      pdfJsPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = PDFJS_BASE + 'pdf.min.js';
+        script.async = true;
+        script.onload = () => {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js';
+            resolve(window.pdfjsLib);
+          } else {
+            reject(new Error('PDF.js unavailable'));
+          }
+        };
+        script.onerror = () => {
+          pdfJsPromise = null;
+          reject(new Error('PDF.js failed to load'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return pdfJsPromise;
   }
+  let pdfRenderToken = 0;
 
   // Resolve patent PDF URLs correctly from root or nested path
   const getPatentPdfUrl = (filename) => {
@@ -839,6 +920,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Render PDF pages sequentially onto high-DPI canvases
   async function loadAndRenderPdf(patentData) {
     const pdfUrl = patentData.pdfUrl;
+    const renderToken = ++pdfRenderToken;
+    const isStale = () => renderToken !== pdfRenderToken;
 
     // Show loading spinner
     if (pvLoader) pvLoader.style.display = 'flex';
@@ -853,11 +936,14 @@ document.addEventListener('DOMContentLoaded', () => {
     currentZoom = 1.0;
     if (pvZoomLevelBtn) pvZoomLevelBtn.textContent = '100%';
 
-    // If PDF.js is not loaded on page, immediately use seamless embed fallback
-    if (!window.pdfjsLib) {
-      renderEmbedFallback(pdfUrl);
+    // Load PDF.js on demand; fall back to the browser's own viewer if it can't load
+    try {
+      await loadPdfJs();
+    } catch {
+      if (!isStale()) renderEmbedFallback(pdfUrl);
       return;
     }
+    if (isStale()) return;
 
     try {
       // Test if file exists by fetching head/get or via getDocument
@@ -867,7 +953,12 @@ document.addEventListener('DOMContentLoaded', () => {
         cMapPacked: true
       });
 
-      currentPdfDoc = await loadingTask.promise;
+      const pdfDoc = await loadingTask.promise;
+      if (isStale()) {
+        pdfDoc.destroy();
+        return;
+      }
+      currentPdfDoc = pdfDoc;
       const numPages = currentPdfDoc.numPages;
       updatePagingDisplay(1, numPages);
 
@@ -877,7 +968,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const pixelRatio = Math.max(2, window.devicePixelRatio || 1); // 2x base resolution for razor-sharp zoom
 
       for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-        const page = await currentPdfDoc.getPage(pageNum);
+        const page = await pdfDoc.getPage(pageNum);
+        if (isStale()) return;
         const baseViewport = page.getViewport({ scale: 1.0 });
 
         renderedPageDimensions.set(pageNum, {
@@ -914,6 +1006,7 @@ document.addEventListener('DOMContentLoaded', () => {
           viewport: renderViewport
         };
         await page.render(renderContext).promise;
+        if (isStale()) return;
       }
 
       // Automatically fit width comfortably on initial load
@@ -923,6 +1016,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 80);
 
     } catch (err) {
+      if (isStale()) return;
       console.warn('PDF.js rendering note:', err.message);
 
       // Check if file is missing (e.g. Patent 4 filed / pending publication)
@@ -983,7 +1077,7 @@ document.addEventListener('DOMContentLoaded', () => {
     switchViewerTab('pdf');
 
     // Open Modal
-    document.body.style.overflow = 'hidden';
+    lockScroll('patent');
     patentModal.classList.add('is-open');
 
     // Load PDF document in custom viewer
@@ -991,17 +1085,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function closePatentModal() {
-    if (patentModal) {
+    if (patentModal && patentModal.classList.contains('is-open')) {
+      pdfRenderToken++; // cancel any in-flight page rendering
       patentModal.classList.remove('is-open');
       if (patentModalCard) patentModalCard.classList.remove('is-maximized');
       if (pageScrollObserver) pageScrollObserver.disconnect();
-      document.body.style.overflow = '';
+      unlockScroll('patent');
       if (pvEmbedContainer) pvEmbedContainer.innerHTML = '';
     }
   }
 
   // Attach card click handlers
   document.querySelectorAll('.patent-card-v2[data-patent-id]').forEach((card) => {
+    // Warm up PDF.js while the visitor is still deciding to click
+    card.addEventListener('pointerenter', () => { loadPdfJs().catch(() => { }); }, { once: true });
     card.addEventListener('click', () => {
       const id = card.getAttribute('data-patent-id');
       openPatentModal(id);
@@ -1043,13 +1140,13 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ==========================================================================
      05. CURRICULUM VITAE (CV) MODAL
      ========================================================================== */
-  const resumeModal      = document.getElementById('resumeModalV2');
-  const resumeModalOpen  = document.getElementById('dockResumeBtn');
+  const resumeModal = document.getElementById('resumeModalV2');
+  const resumeModalOpen = document.getElementById('dockResumeBtn');
   const resumeModalClose = document.getElementById('resumeModalCloseV2');
 
   function openResumeModal() {
     if (resumeModal) {
-      document.body.style.overflow = 'hidden';
+      lockScroll('resume');
       resumeModal.classList.add('is-open');
     }
   }
@@ -1057,11 +1154,23 @@ document.addEventListener('DOMContentLoaded', () => {
   function closeResumeModal() {
     if (resumeModal) {
       resumeModal.classList.remove('is-open');
-      document.body.style.overflow = '';
+      unlockScroll('resume');
     }
   }
 
-  if (resumeModalOpen)  resumeModalOpen.addEventListener('click', openResumeModal);
+  if (resumeModalOpen) resumeModalOpen.addEventListener('click', openResumeModal);
+
+  // Print only the CV, not the whole website behind it
+  const cvPrintBtn = document.getElementById('cvPrintBtn');
+  if (cvPrintBtn) {
+    cvPrintBtn.addEventListener('click', () => {
+      document.documentElement.classList.add('is-printing-cv');
+      window.print();
+    });
+    window.addEventListener('afterprint', () => {
+      document.documentElement.classList.remove('is-printing-cv');
+    });
+  }
   if (resumeModalClose) resumeModalClose.addEventListener('click', closeResumeModal);
   if (resumeModal) {
     resumeModal.addEventListener('click', (e) => {
@@ -1071,33 +1180,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   /* ==========================================================================
-     06. LIVE TELEMETRY CLOCK (PUNJAB, INDIA IST)
-     ========================================================================== */
-  const clockEl = document.getElementById('liveClockIST');
-  function updateLiveClock() {
-    if (!clockEl) return;
-    try {
-      const now = new Date();
-      const options = {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      };
-      const formatter = new Intl.DateTimeFormat('en-IN', options);
-      clockEl.textContent = `${formatter.format(now)} IST`;
-    } catch {
-      const now = new Date();
-      clockEl.textContent = `${now.toLocaleTimeString()} IST`;
-    }
-  }
-  updateLiveClock();
-  setInterval(updateLiveClock, 1000);
-
-
-  /* ==========================================================================
-     07. CURVED SECTION TRANSITION DYNAMIC MORPHING (Dennis Snellenberg Arc)
+     07. CURVED SECTION TRANSITION
      ========================================================================== */
   const heroCurvePath = document.getElementById('heroCurvePath');
   let lastCurveVal = -1;
@@ -1133,13 +1216,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   /* ==========================================================================
-     09. FLOATING INTERACTIVE PROJECT CURSOR PREVIEW (Dennis Snellenberg Style)
+     09. FLOATING PROJECT CURSOR PREVIEW
      ========================================================================== */
   const previewContainer = document.getElementById('floatingProjectPreview');
-  const previewBadge     = document.getElementById('previewBadge');
-  const previewTitle     = document.getElementById('previewTitle');
-  const previewTags      = document.getElementById('previewTags');
-  const previewCard      = document.getElementById('previewCard');
+  const previewBadge = document.getElementById('previewBadge');
+  const previewTitle = document.getElementById('previewTitle');
+  const previewTags = document.getElementById('previewTags');
+  const previewCard = document.getElementById('previewCard');
 
   const PROJECT_PREVIEWS = {
     mphasis: {
@@ -1231,9 +1314,9 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ==========================================================================
      10. PROJECT ARCHITECTURE & EXPERIENCE DEEP-DIVE MODAL
      ========================================================================== */
-  const projectModal      = document.getElementById('projectModalV2');
+  const projectModal = document.getElementById('projectModalV2');
   const projectModalTitle = document.getElementById('projectModalTitleV2');
-  const projectModalBody  = document.getElementById('projectModalBodyV2');
+  const projectModalBody = document.getElementById('projectModalBodyV2');
   const projectModalClose = document.getElementById('projectModalCloseV2');
 
   const PROJECT_DETAILS = {
@@ -1385,7 +1468,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const contactTarget = document.getElementById('contact');
           if (contactTarget) {
             setTimeout(() => {
-              contactTarget.scrollIntoView({ behavior: 'smooth' });
+              smoothScrollTo(contactTarget);
             }, 120);
           }
         });
@@ -1395,15 +1478,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       projectModalBody.scrollTop = 0;
     }
-    
-    document.body.style.overflow = 'hidden';
+
+    lockScroll('project');
     projectModal.classList.add('is-open');
   }
 
   function closeProjectModal() {
     if (projectModal) {
       projectModal.classList.remove('is-open');
-      document.body.style.overflow = '';
+      unlockScroll('project');
     }
   }
 
@@ -1433,17 +1516,17 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ==========================================================================
      09. RESEARCH ARTICLES & TREATISES DEEP-DIVE MODAL
      ========================================================================== */
-  const articleModal      = document.getElementById('articleModalV2');
+  const articleModal = document.getElementById('articleModalV2');
   const articleModalTitle = document.getElementById('articleModalTitleV2');
-  const articleModalKicker= document.getElementById('articleModalKicker');
-  const articleModalBody  = document.getElementById('articleModalBodyV2');
+  const articleModalKicker = document.getElementById('articleModalKicker');
+  const articleModalBody = document.getElementById('articleModalBodyV2');
   const articleModalClose = document.getElementById('articleModalCloseV2');
 
   const ARTICLE_DATA_V2 = {
     book_qg: {
       kicker: 'PUBLISHED AUTHOR • GLOBAL AMAZON KINDLE RELEASE',
       title: 'Quantum Giggles: Laughing Through Cosmic Wonders',
-      field: 'Electric Echoes: A Cyberpunk Odyssey of Discovery & Enlightenment',
+      field: 'Popular Science • Quantum Physics',
       abstract: 'A published cyberpunk and quantum science odyssey by Prabhdeep Singh demystifying quantum mechanics—superposition, teleportation, entanglement, and spacetime—with comedic brilliance and distributed software engineering analogies.',
       content: `
         <div style="margin-bottom: 2rem;">
@@ -1647,7 +1730,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
-        sharedAudioCtx.resume().catch(() => {});
+        sharedAudioCtx.resume().catch(() => { });
       }
       return sharedAudioCtx;
     } catch {
@@ -1658,8 +1741,8 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ==========================================================================
      11B. 3D INTERACTIVE BOOK EXPERIENCE (QUANTUM GIGGLES)
      ========================================================================== */
-  let open3DBookViewer = () => {};
-  let close3DBookViewer = () => {};
+  let open3DBookViewer = () => { };
+  let close3DBookViewer = () => { };
 
   function init3DBookViewer() {
     const overlay = document.getElementById('bookModal3D');
@@ -1670,7 +1753,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const nextBtn = document.getElementById('bookNextBtn');
     const toggleCoverBtn = document.getElementById('bookToggleCoverBtn');
     const restartBtn = document.getElementById('bookRestartBtn');
-    const quickOpenBtn = document.getElementById('quickOpenBookBtn');
     const indicatorText = document.getElementById('bookPageIndicatorText');
     const stateText = document.getElementById('bookStateText');
     const spreads = document.querySelectorAll('#bookModal3D .book-spread');
@@ -1709,7 +1791,7 @@ document.addEventListener('DOMContentLoaded', () => {
         filter.connect(gain);
         gain.connect(ctx.destination);
         noise.start();
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function updateSpreadUI() {
@@ -1782,7 +1864,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (turningLeaf) {
         const currentSpreadEl = document.querySelector(`#bookModal3D [data-spread="${currentSpread}"]`);
         const targetSpreadEl = document.querySelector(`#bookModal3D [data-spread="${targetSpread}"]`);
-        
+
         if (direction === 'next' && currentSpreadEl && targetSpreadEl) {
           const rightPage = currentSpreadEl.querySelector('.book-page-right');
           const nextLeftPage = targetSpreadEl.querySelector('.book-page-left');
@@ -1858,7 +1940,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let bookModalOpenedAt = 0;
 
-    open3DBookViewer = function(autoOpen = true) {
+    open3DBookViewer = function (autoOpen = true) {
       bookModalOpenedAt = Date.now();
       if (autoOpenTimer) {
         clearTimeout(autoOpenTimer);
@@ -1875,7 +1957,7 @@ document.addEventListener('DOMContentLoaded', () => {
       updateSpreadUI();
 
       overlay.classList.add('is-open');
-      document.body.style.overflow = 'hidden';
+      lockScroll('book');
 
       if (autoOpen) {
         if (stateText) stateText.textContent = 'Opening Book...';
@@ -1886,14 +1968,14 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
 
-    close3DBookViewer = function() {
+    close3DBookViewer = function () {
       if (autoOpenTimer) {
         clearTimeout(autoOpenTimer);
         autoOpenTimer = null;
       }
       isOpeningCover = false;
       overlay.classList.remove('is-open');
-      document.body.style.overflow = '';
+      unlockScroll('book');
       currentSpread = 1;
       isOpen = false;
       bookObj.classList.remove('is-open');
@@ -1904,9 +1986,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Event Listeners
     coverFront?.addEventListener('click', handleCoverClick);
-    quickOpenBtn?.addEventListener('click', () => {
-      if (!isOpen) openCover();
-    });
 
     closeBtn?.addEventListener('click', close3DBookViewer);
 
@@ -1915,12 +1994,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // When clicked outside of book directly on modal overlay backdrop, close the book
     overlay?.addEventListener('click', (e) => {
-      if (Date.now() - bookModalOpenedAt < 200) return;
-      if (e.target.closest('#book3DObject') || e.target.closest('.book-bottom-controls') || e.target.closest('.book-modal-hud')) {
-        return;
-      }
-      close3DBookViewer();
-    });
+        if (Date.now() - bookModalOpenedAt < 200) return;
+        if (e.target.closest('#book3DObject') || e.target.closest('.book-bottom-controls') || e.target.closest('.book-modal-hud')) {
+          return;
+        }
+        close3DBookViewer();
+      });
 
     prevBtn?.addEventListener('click', prevSpread);
     nextBtn?.addEventListener('click', nextSpread);
@@ -1992,7 +2071,7 @@ document.addEventListener('DOMContentLoaded', () => {
       highlightLabel: 'EINSTEIN-HILBERT FIELD EQUATIONS',
       highlightText: 'G_μν + Λg_μν = (8πG / c⁴) T_μν where Λ > 0 acts as repulsive gravitational vacuum pressure.',
       col1Title: '1. Cosmological Constant vs Quintessence',
-      col1Body: '<p>Is dark energy a static vacuum energy constant <em>w = -1</em>, or an evolving scalar field dubbed <em>Quintessence</em> with dynamic equation of state <em>w(a) = w₀ + w_a(1-a)</em>?</p><p>Prabhdeep Singh\'s investigation analyzes the Hubble constant tension ($H₀$: 67.4 vs 73.0 km/s/Mpc), evaluating whether local cosmological discrepancies hint at uncharted physics beyond the standard $\\Lambda\\text{CDM}$ model.</p>',
+      col1Body: '<p>Is dark energy a static vacuum energy constant <em>w = -1</em>, or an evolving scalar field dubbed <em>Quintessence</em> with dynamic equation of state <em>w(a) = w₀ + w_a(1-a)</em>?</p><p>Prabhdeep Singh\'s investigation analyzes the Hubble constant tension (H₀: 67.4 vs 73.0 km/s/Mpc), evaluating whether local cosmological discrepancies hint at uncharted physics beyond the standard ΛCDM model.</p>',
       col2Title: '2. Spacetime Stress Tensor Model',
       col2Blueprint: `┌──────────────────────────────────────────────┐
 │ COSMIC EXPANSION & EQUATION OF STATE (w)     │
@@ -2007,7 +2086,7 @@ document.addEventListener('DOMContentLoaded', () => {
 │ Scale Factor Evolution:  a(t) ∝ e^(H·t)      │
 └──────────────────────────────────────────────┘`,
       col3Title: '3. Key Observational Deductions',
-      col3List: `<li><strong>Cosmic Coincidence:</strong> Why is dark energy density currently comparable to matter density ($\\Omega_\\Lambda \\approx 0.68, \\Omega_m \\approx 0.32$)?</li><li><strong>Vacuum Catastrophe:</strong> Theoretical quantum field vacuum energy exceeds observations by 120 orders of magnitude.</li><li><strong>Future Trajectory:</strong> If $w \\equiv -1$, cosmic event horizons will shrink until all external galaxies red-shift out of causal contact.</li>`,
+      col3List: `<li><strong>Cosmic Coincidence:</strong> Why is dark energy density currently comparable to matter density (Ω<sub>Λ</sub> ≈ 0.68, Ω<sub>m</sub> ≈ 0.32)?</li><li><strong>Vacuum Catastrophe:</strong> Theoretical quantum field vacuum energy exceeds observations by 120 orders of magnitude.</li><li><strong>Future Trajectory:</strong> If w ≡ −1, cosmic event horizons will shrink until all external galaxies red-shift out of causal contact.</li>`,
       stampSeal: 'PEER ARCHIVE • ASTROPHYSICS VERIFIED',
       linkUrl: '#articles'
     },
@@ -2106,8 +2185,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  let open3DNewspaperViewer = () => {};
-  let close3DNewspaperViewer = () => {};
+  let open3DNewspaperViewer = () => { };
+  let close3DNewspaperViewer = () => { };
 
   function init3DNewspaperViewer() {
     const overlay = document.getElementById('newspaperModal3D');
@@ -2167,7 +2246,7 @@ document.addEventListener('DOMContentLoaded', () => {
         filter.connect(gain);
         gain.connect(ctx.destination);
         noise.start();
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function updateUIState() {
@@ -2218,7 +2297,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let newsModalOpenedAt = 0;
 
-    open3DNewspaperViewer = function(articleId = 'art1') {
+    open3DNewspaperViewer = function (articleId = 'art1') {
       const data = NEWSPAPER_EDITIONS[articleId] || NEWSPAPER_EDITIONS.art1;
 
       // Populate content
@@ -2246,15 +2325,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (col3List) col3List.innerHTML = `<ul>${data.col3List}</ul>`;
       if (stampSeal) stampSeal.textContent = data.stampSeal;
       if (externalLinkBtn) {
-        externalLinkBtn.href = data.linkUrl || '#articles';
-        externalLinkBtn.onclick = (e) => {
-          if (data.linkUrl && data.linkUrl.startsWith('#')) {
-            e.preventDefault();
-            close3DNewspaperViewer();
-            const el = document.querySelector(data.linkUrl);
-            if (el) el.scrollIntoView({ behavior: 'smooth' });
-          }
-        };
+        // Only show "Read Full Article" when the edition has a real external URL
+        const hasExternalLink = /^https?:\/\//.test(data.linkUrl || '');
+        externalLinkBtn.hidden = !hasExternalLink;
+        externalLinkBtn.style.display = hasExternalLink ? 'inline-flex' : 'none';
+        if (hasExternalLink) externalLinkBtn.href = data.linkUrl;
       }
 
       // Reset to folded state on open
@@ -2263,14 +2338,14 @@ document.addEventListener('DOMContentLoaded', () => {
       isTransitioning = false;
       updateUIState();
       overlay.classList.add('is-open');
-      document.body.style.overflow = 'hidden';
+      lockScroll('news');
       playPaperSound();
     };
 
-    close3DNewspaperViewer = function() {
+    close3DNewspaperViewer = function () {
       isTransitioning = false;
       overlay.classList.remove('is-open');
-      document.body.style.overflow = '';
+      unlockScroll('news');
       isUnfolded = false;
       updateUIState();
     };
@@ -2284,11 +2359,7 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleBtn?.addEventListener('click', toggleFold);
     foldBackBtn?.addEventListener('click', foldNewspaper);
 
-    const quickOpenNewsBtn = document.getElementById('quickOpenNewsBtn');
-    quickOpenNewsBtn?.addEventListener('click', () => {
-      open3DNewspaperViewer('art1');
-    });
-    
+
     // Clicking folded newspaper unfolds it
     newsObj?.addEventListener('click', (e) => {
       if (!isUnfolded && !isTransitioning) {
@@ -2298,12 +2369,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Clicking outside on backdrop closes modal
     overlay?.addEventListener('click', (e) => {
-      if (Date.now() - newsModalOpenedAt < 200) return;
-      if (e.target.closest('#newspaper3DObject') || e.target.closest('.newspaper-bottom-controls') || e.target.closest('.newspaper-modal-hud')) {
-        return;
-      }
-      close3DNewspaperViewer();
-    });
+        if (Date.now() - newsModalOpenedAt < 200) return;
+        if (e.target.closest('#newspaper3DObject') || e.target.closest('.newspaper-bottom-controls') || e.target.closest('.newspaper-modal-hud')) {
+          return;
+        }
+        close3DNewspaperViewer();
+      });
 
     // Keyboard support inside newspaper modal
     document.addEventListener('keydown', (e) => {
@@ -2363,14 +2434,14 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
     }
 
-    document.body.style.overflow = 'hidden';
+    lockScroll('article');
     articleModal.classList.add('is-open');
   }
 
   function closeArticleModal() {
     if (articleModal) {
       articleModal.classList.remove('is-open');
-      document.body.style.overflow = '';
+      unlockScroll('article');
     }
   }
 
@@ -2387,8 +2458,8 @@ document.addEventListener('DOMContentLoaded', () => {
      intense volumetric neon bloom, commanding central dark hyper-core, and synaptic filaments.
      -------------------------------------------------------------------------- */
   function initBrainNetwork() {
-    const canvas  = document.getElementById('brainCanvas');
-    const stage   = document.getElementById('brainNetworkStage');
+    const canvas = document.getElementById('brainCanvas');
+    const stage = document.getElementById('brainNetworkStage');
     const tooltip = document.getElementById('brainTooltip');
     if (!canvas || !stage) return;
 
@@ -2401,19 +2472,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Bioluminescent cybernetic palette (Intense volumetric glow)
     const PALETTE = {
-      core:       '#fbbf24', // Warm golden amber hyper-core (Quantum Giggles)
-      coreGlow:   'rgba(251, 191, 36, 0.70)',
-      cyan:       '#38bdf8', // Frontal Lobe: Dark Energy & Beyond Light (Electric Cyan)
-      cyanGlow:   'rgba(56, 189, 248, 0.65)',
-      indigo:     '#818cf8', // Parietal Lobe: Space Radiation & Astronaut Health (Ultraviolet Indigo)
+      core: '#fbbf24', // Warm golden amber hyper-core (Quantum Giggles)
+      coreGlow: 'rgba(251, 191, 36, 0.70)',
+      cyan: '#38bdf8', // Frontal Lobe: Dark Energy & Beyond Light (Electric Cyan)
+      cyanGlow: 'rgba(56, 189, 248, 0.65)',
+      indigo: '#818cf8', // Parietal Lobe: Space Radiation & Astronaut Health (Ultraviolet Indigo)
       indigoGlow: 'rgba(129, 140, 248, 0.65)',
-      mint:       '#2dd4bf', // Temporal Lobe: Evolution of Quantum Computing (Bioluminescent Mint)
-      mintGlow:   'rgba(45, 212, 191, 0.65)',
-      amethyst:   '#c084fc', // Occipital Lobe: Warp Drive & Spacetime (Electric Amethyst)
-      amethystGlow:'rgba(192, 132, 252, 0.65)',
-      slate:      '#38bdf8', // Deep-space bioluminescent interneurons
-      starWhite:  '#ffffff',
-      contour:    'rgba(56, 189, 248, 0.06)'
+      mint: '#2dd4bf', // Temporal Lobe: Evolution of Quantum Computing (Bioluminescent Mint)
+      mintGlow: 'rgba(45, 212, 191, 0.65)',
+      amethyst: '#c084fc', // Occipital Lobe: Warp Drive & Spacetime (Electric Amethyst)
+      amethystGlow: 'rgba(192, 132, 252, 0.65)',
+      slate: '#38bdf8', // Deep-space bioluminescent interneurons
+      starWhite: '#ffffff',
+      contour: 'rgba(56, 189, 248, 0.06)'
     };
 
     // Central Big Node (Quantum Giggles Thalamic Hyper-Core)
@@ -2735,10 +2806,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Volumetric Cluster Nebulae (as in reference graph image)
     const CLUSTER_NEBULAE = [
       { uNorm: -0.65, vNorm: -0.45, r: 250, color: 'rgba(56, 189, 248, 0.16)', core: 'rgba(56, 189, 248, 0.30)' }, // Cyan
-      { uNorm: 0.68,  vNorm: -0.22, r: 230, color: 'rgba(129, 140, 248, 0.14)', core: 'rgba(129, 140, 248, 0.26)' }, // Indigo
-      { uNorm: -0.72, vNorm: 0.32,  r: 240, color: 'rgba(45, 212, 191, 0.16)', core: 'rgba(45, 212, 191, 0.28)' }, // Mint/Green
-      { uNorm: 0.62,  vNorm: 0.58,  r: 230, color: 'rgba(192, 132, 252, 0.15)', core: 'rgba(217, 70, 239, 0.26)' }, // Purple/Magenta
-      { uNorm: 0.0,   vNorm: 0.14,  r: 270, color: 'rgba(245, 158, 11, 0.13)', core: 'rgba(251, 191, 36, 0.24)' }  // Warm Amber
+      { uNorm: 0.68, vNorm: -0.22, r: 230, color: 'rgba(129, 140, 248, 0.14)', core: 'rgba(129, 140, 248, 0.26)' }, // Indigo
+      { uNorm: -0.72, vNorm: 0.32, r: 240, color: 'rgba(45, 212, 191, 0.16)', core: 'rgba(45, 212, 191, 0.28)' }, // Mint/Green
+      { uNorm: 0.62, vNorm: 0.58, r: 230, color: 'rgba(192, 132, 252, 0.15)', core: 'rgba(217, 70, 239, 0.26)' }, // Purple/Magenta
+      { uNorm: 0.0, vNorm: 0.14, r: 270, color: 'rgba(245, 158, 11, 0.13)', core: 'rgba(251, 191, 36, 0.24)' }  // Warm Amber
     ];
 
     // Technical data micro-labels assigned to select leaf nodes (reference image look)
@@ -2854,9 +2925,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function drawGlowingDarkNode(ctx, x, y, coreR, glowR, color, alpha, options = {}) {
       const isHovered = options.isHovered || false;
       const isCentral = options.isCentral || false;
-      const isMaster  = options.isMaster || false;
-      const pulse     = options.pulse !== undefined ? options.pulse : 0.5;
-      const ping      = options.ping || 0;
+      const isMaster = options.isMaster || false;
+      const pulse = options.pulse !== undefined ? options.pulse : 0.5;
+      const ping = options.ping || 0;
 
       const r = coreR * (isHovered ? 1.25 : 1.0) * (1 + ping * 0.15);
       const haloR = r * (isCentral ? 2.5 : isMaster ? 2.2 : 1.9);
@@ -2916,7 +2987,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // NEVER scramble or change randomly on page reloads!
     function createPRNG(seed = 42819) {
       let s = seed >>> 0;
-      return function() {
+      return function () {
         s = (s + 0x6D2B79F5) >>> 0;
         let t = Math.imul(s ^ (s >>> 15), 1 | s);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -3831,21 +3902,20 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Main animation loop
-    let _tickFrameCount = 0;
+    // Main animation loop — frame-rate capped so 120Hz screens don't render the
+    // brain twice as often as needed (keeps page scrolling smooth next to it)
+    const targetFrameMs = prefersReducedMotion ? 1000 / 20 : (isMobile ? 1000 / 30 : 1000 / 60);
+    let lastFrameTime = 0;
     function tick(time) {
       if (!shouldRunLoop()) {
         animId = null;
         return;
       }
-      // On mobile, render every other frame to halve GPU load
-      if (isMobile) {
-        _tickFrameCount++;
-        if (_tickFrameCount % 2 !== 0) {
-          animId = requestAnimationFrame(tick);
-          return;
-        }
+      if (time - lastFrameTime < targetFrameMs - 1) {
+        animId = requestAnimationFrame(tick);
+        return;
       }
+      lastFrameTime = time;
       ctx.clearRect(0, 0, W, H);
 
       renderNebulae(time);
@@ -4253,7 +4323,7 @@ document.addEventListener('DOMContentLoaded', () => {
     stageIo.observe(stage);
 
     const checkModalState = () => {
-      const open = document.body.style.overflow === 'hidden';
+      const open = document.body.classList.contains('is-modal-open');
       if (open !== isModalOpen) {
         isModalOpen = open;
         if (isModalOpen) {
@@ -4425,8 +4495,8 @@ document.addEventListener('DOMContentLoaded', () => {
      ========================================================================== */
   const cmdOverlay = document.getElementById('cmdPaletteOverlay');
   const cmdTrigger = document.getElementById('cmdPaletteTrigger');
-  const cmdInput   = document.getElementById('cmdSearchInput');
-  const cmdList    = document.getElementById('cmdPaletteList');
+  const cmdInput = document.getElementById('cmdSearchInput');
+  const cmdList = document.getElementById('cmdPaletteList');
 
   const COMMAND_ITEMS = [
     {
@@ -4435,7 +4505,7 @@ document.addEventListener('DOMContentLoaded', () => {
       label: 'Career Trajectory & Experience',
       desc: 'Mphasis, Mavriq AI, Chitkara, ITL',
       shortcut: '↵ Work',
-      action: () => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => smoothScrollTo('#work')
     },
     {
       id: 'patents',
@@ -4443,7 +4513,7 @@ document.addEventListener('DOMContentLoaded', () => {
       label: 'Intellectual Property (4 Patents)',
       desc: 'EEG Earphones, Scalp Scanner, Ghungroo, Toothbrush',
       shortcut: '↵ Patents',
-      action: () => document.getElementById('patents')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => smoothScrollTo('#patents')
     },
     {
       id: 'cv',
@@ -4457,11 +4527,11 @@ document.addEventListener('DOMContentLoaded', () => {
       id: 'email',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>',
       label: 'Copy Email Address',
-      desc: 'prabhdeep.singh.work@gmail.com',
+      desc: 'prabhdeepsinghjassal@gmail.com',
       shortcut: 'Copy',
       action: () => {
-        navigator.clipboard?.writeText('prabhdeep.singh.work@gmail.com');
-        showToast('Email copied to clipboard: prabhdeep.singh.work@gmail.com', '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>');
+        navigator.clipboard?.writeText('prabhdeepsinghjassal@gmail.com');
+        showToast('Email copied: prabhdeepsinghjassal@gmail.com', '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>');
       }
     },
     {
@@ -4478,7 +4548,7 @@ document.addEventListener('DOMContentLoaded', () => {
       label: 'The Research Brain // Neural Connectome',
       desc: 'Central neural network cortex & global Amazon published book',
       shortcut: '↵ Brain',
-      action: () => document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => smoothScrollTo('#book')
     },
     {
       id: 'articles',
@@ -4486,7 +4556,7 @@ document.addEventListener('DOMContentLoaded', () => {
       label: 'Scientific Treatises & Research (3D Broadsheet)',
       desc: 'Dark Energy, Space Radiation, Quantum Computing, Warp Drive',
       shortcut: '↵ Broadsheet',
-      action: () => typeof open3DNewspaperViewer === 'function' ? open3DNewspaperViewer('art1') : document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => typeof open3DNewspaperViewer === 'function' ? open3DNewspaperViewer('art1') : smoothScrollTo('#book')
     },
     {
       id: 'github',
@@ -4502,7 +4572,7 @@ document.addEventListener('DOMContentLoaded', () => {
       label: 'Discuss Opportunities with Prabhdeep',
       desc: 'Navigate to contact inquiry section',
       shortcut: '↵ Contact',
-      action: () => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => smoothScrollTo('#contact')
     }
   ];
 
@@ -4625,11 +4695,43 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  /* ==========================================================================
+     15. SECTION REVEAL ON SCROLL
+     ========================================================================== */
+  if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+    const revealGroups = [
+      ['.studio-section > .section-label, .contact-hero-v2 > .section-label', 0],
+      ['.statement-headline, .section-heading-wrap, .contact-giant-title', 0],
+      ['.stat-item-v2', 80],
+      ['.work-row-v2', 70],
+      ['.patent-card-v2', 90],
+      ['.brain-network-stage', 0],
+      ['.channel-pill-v2', 60]
+    ];
+    const revealIo = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed');
+          revealIo.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+
+    revealGroups.forEach(([selector, stagger]) => {
+      document.querySelectorAll(selector).forEach((el, i) => {
+        el.classList.add('reveal');
+        if (stagger) el.style.setProperty('--reveal-delay', `${Math.min(i, 6) * stagger}ms`);
+        revealIo.observe(el);
+      });
+    });
+    document.documentElement.classList.add('has-reveal');
+  }
+
   // Footer Back to top button smooth scroll
   const footerBackToTop = document.getElementById('footerBackToTopBtn');
   footerBackToTop?.addEventListener('click', (e) => {
     e.preventDefault();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    smoothScrollTo(0);
   });
 
 });
